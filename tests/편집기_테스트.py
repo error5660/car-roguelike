@@ -1,6 +1,6 @@
 """편집기 테스트: python tests/편집기_테스트.py
 1) 태블릿·노트북·세로 폰에서 편집기 탭마다 화면을 찍고 글자 크기·터치 영역·가로 넘침을 확인
-2) 카드 고치기 → 미리보기 게임에 반영 / 새 지역·보스 → 미리보기에서 실제로 달려보기 / mp3 올리기 → 게임에서 재생
+2) 차 고치기·추가 → 미리보기 게임(능력치·도감)에 반영 / 뽑기 확률 검사 / 새 지역·보스 → 미리보기에서 실제로 달려보기 / mp3 올리기 → 게임에서 재생
 3) 게시: GitHub API를 가짜 서버로 가로채서 요청 순서·내용, 실패 때 아무것도 안 바뀌는지, 충돌 경고, 되돌리기 확인
 실제 GitHub에는 아무것도 보내지 않습니다."""
 import base64, json, os, re, socket, struct, subprocess, sys, tempfile, time
@@ -17,7 +17,7 @@ VIEWPORTS = {
     "laptop": dict(viewport={"width": 1366, "height": 768}),
     "phone": dict(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, device_scale_factor=2),
 }
-TABS = ["region", "card", "price", "skin", "map", "music", "publish"]
+TABS = ["region", "car", "gacha", "price", "map", "music", "publish"]
 fails = []
 
 
@@ -73,10 +73,10 @@ def screenshots(pw, name, opts):
         page.screenshot(path=os.path.join(d, f"{i + 1:02d}_{t}.png"), full_page=(name != "phone"))
         probs = layout_problems(page)
         check(not probs, f"{t} 탭: 글자 12px 이상·터치 44px 이상·가로 넘침 없음" + ("" if not probs else f" {probs[:4]}"))
-    page.click('[data-a=tab][data-p="card"]'); page.click('.gcard[data-p="cards.0"]'); page.wait_for_timeout(250)
-    page.screenshot(path=os.path.join(d, "08_card_edit.png"))
+    page.click('[data-a=tab][data-p="car"]'); page.click('.gcard[data-p="cars.0"]'); page.wait_for_timeout(250)
+    page.screenshot(path=os.path.join(d, "08_car_edit.png"))
     probs = layout_problems(page)
-    check(not probs, "카드 편집 창 레이아웃" + ("" if not probs else f" {probs[:4]}"))
+    check(not probs, "차 편집 창 레이아웃" + ("" if not probs else f" {probs[:4]}"))
     check(not errors, "편집기 오류 없음" + ("" if not errors else f": {errors[:2]}"))
     b.close()
 
@@ -155,31 +155,44 @@ def flows(pw):
     ctx.route("https://api.github.com/**", gh.handle)
     open_editor(page)
 
-    # 1) card name + value -> preview
-    page.click('[data-a=tab][data-p="card"]'); page.click('.gcard[data-p="cards.0"]')
-    page.fill('input[data-p="cards.0.nm"]', "번개 기어")
-    page.fill('input[type=number][data-p="cards.0.fx.0.value"]', "20")
-    check(page.input_value('input[data-p="cards.0.ds"]') == "최고 속도 +20%", "효과 수치를 바꾸면 설명이 저절로 바뀜")
+    # 1) car name + speed -> preview; new car -> preview dex
+    page.click('[data-a=tab][data-p="car"]'); page.click('.gcard[data-p="cars.0"]')
+    page.fill('input[data-p="cars.0.nm"]', "번개 카")
+    page.fill('input[type=number][data-p="cars.0.st.spd"]', "200")
+    page.select_option('select[data-p="cars.0.skill.type"]', "magnet")
+    check(page.is_visible('input[type=number][data-p="cars.0.skill.heal"]') and draft(page)["cars"][0]["skill"]["pow"] == 5, "스킬 종류를 바꾸면 그 스킬의 칸이 나옴")
+    page.select_option('select[data-p="cars.0.skill.type"]', "boost")
     page.click("[data-a=close]")
-    check("번개 기어" in page.inner_text(".cgrid"), "카드 목록에 새 이름이 보임")
+    check("번개 카" in page.inner_text(".cgrid"), "차 목록에 새 이름이 보임")
     check("바뀐 항목" in page.inner_text("#chg"), "바뀐 항목 수 표시: " + page.inner_text("#chg"))
-    page.screenshot(path=os.path.join(d, "01_card_edited.png"))
+    page.click('[data-a=add][data-p="cars"]')
+    page.fill('input[data-p="cars.12.nm"]', "테스트 카"); page.select_option('select[data-p="cars.12.rar"]', "3")
+    page.screenshot(path=os.path.join(d, "01_car_edited.png"))
+    page.click("[data-a=close]")
     g = open_preview(page, ctx)
-    cards = g.evaluate("__game.cardList()")
-    check(cards[0]["nm"] == "번개 기어" and cards[0]["ds"] == "최고 속도 +20%", "미리보기 게임에 카드 이름·설명 반영")
-    g.evaluate("__game.start(1)"); base_top = g.evaluate("__game.stats().top"); g.evaluate("__game.applyCard(0)")
-    check(abs(g.evaluate("__game.stats().top") / base_top - 1.2) < 1e-9, "미리보기 게임에서 카드 효과가 +20%로 적용")
+    check(abs(g.evaluate("__game.stats().top") - 50) < 1e-9, "미리보기 게임에서 바뀐 속도(200km/h)가 적용")
     check(g.is_visible("#draftTag"), "미리보기 표시가 보임")
+    g.click("text=시작하기"); g.click("[data-act=dex]")
+    check(g.locator("#dex .tile").count() == 13 and "(1/13)" in g.inner_text(".chip"), "새로 추가한 차가 미리보기 도감에 나타남 (13대)")
+    g.screenshot(path=os.path.join(d, "01b_preview_dex.png"))
     g.close()
     live = ctx.new_page(); live.goto(BASE + "/index.html"); live.wait_for_function("window.__game && window.__game.state === 'title'")
-    check(live.evaluate("__game.cardList()[0].nm") == "고속 기어", "게시 전에는 진짜 게임이 그대로")
+    check(abs(live.evaluate("__game.stats().top") - 34) < 1e-9 and len(live.evaluate("__game.cars()")) == 12, "게시 전에는 진짜 게임이 그대로")
     live.close()
 
     # undo / redo
     while page.is_enabled("#undo"): page.click("#undo")
-    check(draft(page)["cards"][0]["nm"] == "고속 기어" and page.inner_text("#chg") == "변경 없음", "실행 취소로 처음 상태로 돌아감")
+    check(draft(page)["cars"][0]["nm"] == "빨간 번개" and len(draft(page)["cars"]) == 12 and page.inner_text("#chg") == "변경 없음", "실행 취소로 처음 상태로 돌아감")
     while page.is_enabled("#redo"): page.click("#redo")
-    check(draft(page)["cards"][0]["nm"] == "번개 기어", "다시 실행으로 되살아남")
+    check(draft(page)["cars"][0]["nm"] == "번개 카" and draft(page)["cars"][12]["nm"] == "테스트 카", "다시 실행으로 되살아남")
+
+    # gacha rates must add up to 100
+    page.click('[data-a=tab][data-p="gacha"]')
+    page.fill('input[type=number][data-p="economy.rates.0"]', "50")
+    page.click('[data-a=tab][data-p="publish"]')
+    check("더하면 100" in page.inner_text("#view"), "확률 합이 100이 아니면 오류")
+    page.click('[data-a=tab][data-p="gacha"]'); page.fill('input[type=number][data-p="economy.rates.0"]', "60")
+    page.screenshot(path=os.path.join(d, "01c_gacha_tab.png"), full_page=True)
 
     # 2) new region + boss, custom map -> playable in preview
     page.click('[data-a=tab][data-p="region"]'); page.click('[data-a=add][data-p="regions"]')
@@ -194,16 +207,18 @@ def flows(pw):
     page.screenshot(path=os.path.join(d, "03_custom_map.png"), full_page=True)
     g = open_preview(page, ctx)
     check(g.evaluate("__game.regions()")[-1] == "화산", "미리보기 게임에 새 지역이 있음")
-    g.evaluate("__game.start(5)"); info = g.evaluate("__game.info()")
-    check(len(info["plan"]) == 20 and info["regionOf"][15:] == [3] * 5 and info["plan"][15:] == ["obs", "obs", "race", "obs", "boss"], f"새 지역이 구간 5개로 들어감 {info['plan'][15:]}")
-    g.evaluate("__game.jump(15)"); g.wait_for_timeout(300)
+    al = g.evaluate("__game.all()")
+    check(len(al) == 20 and [s["region"] for s in al[15:]] == [3] * 5 and [s["type"] for s in al[15:]] == ["obs", "obs", "race", "obs", "boss"], f"새 지역이 구간 5개로 들어감 {[s['type'] for s in al[15:]]}")
+    g.evaluate("ids => { const s = JSON.parse(localStorage.getItem('pokju-garage-draft') || '{}'); s.stars = Object.fromEntries(ids.map(i => [i, 1])); localStorage.setItem('pokju-garage-draft', JSON.stringify(s)); }", [s["id"] for s in al[:19]])
+    g.reload(); g.wait_for_function("window.__game && window.__game.state === 'title'")
+    g.evaluate("__game.intro(15)"); g.wait_for_timeout(300)
     check("4-1" in g.inner_text("#screen"), "새 지역 첫 구간 소개 화면(4-1)")
     g.click("[data-act=go]"); g.wait_for_timeout(3300)
     s0 = g.evaluate("__game.info().s"); g.keyboard.down("ArrowUp"); g.wait_for_timeout(2500); g.keyboard.up("ArrowUp")
     i2 = g.evaluate("__game.info()")
     check(i2["region"] == 3 and i2["s"] > s0 + 30 and g.evaluate("__game.colors()") > 8, f"새 지역에서 실제로 달림 ({i2['s'] - s0:.0f})")
     g.screenshot(path=os.path.join(d, "04_new_region_play.png"))
-    g.evaluate("__game.jump(19)"); g.wait_for_timeout(300)
+    g.evaluate("__game.intro(19)"); g.wait_for_timeout(300)
     check("용암 트럭" in g.inner_text("#screen"), "새 보스 이름이 보스전 소개에 나옴")
     g.click("[data-act=go]"); g.wait_for_timeout(3300)
     check(g.evaluate("__game.info().type") == "boss", "새 보스전 시작")
@@ -229,20 +244,20 @@ def flows(pw):
     a = g.evaluate("__game.audio()")
     check(a is not None and not a["paused"] and a["time"] > 0.3 and a["src"] == t["file"], f"게임에서 타이틀 음악이 재생됨 {a}")
     g.click("[data-act=mute]"); g.wait_for_timeout(200)
-    check(g.evaluate("JSON.parse(localStorage.getItem('pokju-audio-v1')).muted") is True, "음소거가 저장됨")
+    check(g.evaluate("JSON.parse(localStorage.getItem('pokju-garage-draft')).audio.muted") is True, "음소거가 저장됨")
     g.click("[data-act=mute]")
     g.close()
 
     # 4) validation blocks publishing
-    page.click('[data-a=tab][data-p="card"]'); page.click('.gcard[data-p="cards.1"]')
-    page.fill('input[data-p="cards.1.nm"]', ""); page.click("[data-a=close]")
+    page.click('[data-a=tab][data-p="car"]'); page.click('.gcard[data-p="cars.1"]')
+    page.fill('input[data-p="cars.1.nm"]', ""); page.click("[data-a=close]")
     page.click('[data-a=tab][data-p="publish"]')
     check("이름이 비어 있어요" in page.inner_text("#view"), "빈 이름이 오류로 보임")
     page.evaluate("localStorage.setItem('car-editor-token', 'test-token-not-real')"); page.click('[data-a=tab][data-p="publish"]')
     check(page.is_disabled("[data-a=publish]"), "오류가 있으면 게시 버튼이 잠김")
     page.screenshot(path=os.path.join(d, "07_validation.png"), full_page=True)
-    page.click('[data-a=tab][data-p="card"]'); page.click('.gcard[data-p="cards.1"]')
-    page.fill('input[data-p="cards.1.nm"]', "가속 페달"); page.click("[data-a=close]")
+    page.click('[data-a=tab][data-p="car"]'); page.click('.gcard[data-p="cars.1"]')
+    page.fill('input[data-p="cars.1.nm"]', "파란 파도"); page.click("[data-a=close]")
 
     # 5) publish against the fake GitHub
     page.click('[data-a=tab][data-p="publish"]')
@@ -251,7 +266,7 @@ def flows(pw):
     gh.fail_patch = True; gh.calls.clear()
     page.click("[data-a=publish]"); page.wait_for_selector("#ask:not([hidden]) #aok")
     summary = page.inner_text("#abody")
-    check("카드" in summary and "지역" in summary and "음악 올리기: 테스트 음악" in summary, "게시 전 확인창에 변경 요약")
+    check("차량" in summary and "지역" in summary and "음악 올리기: 테스트 음악" in summary, "게시 전 확인창에 변경 요약")
     page.screenshot(path=os.path.join(d, "08_publish_confirm.png"))
     page.click("#aok"); page.wait_for_selector("#attl:has-text('게시하지 못했어요')", timeout=15000)
     order = [(m, p) for m, p, _, _ in gh.calls]
@@ -259,7 +274,7 @@ def flows(pw):
             ("POST", "/git/blobs"), ("POST", "/git/blobs"), ("POST", "/git/trees"), ("POST", "/git/commits"), ("PATCH", "/git/refs/heads/main")]
     check(order == want, f"요청 순서 blob→tree→commit→ref {order}")
     pushed = json.loads(gh.blobs["blob1"].decode())
-    check(pushed["cards"][0]["nm"] == "번개 기어" and pushed["regions"][3]["name"] == "화산", "올린 game.json 내용이 초안과 같음")
+    check(pushed["cars"][0]["nm"] == "번개 카" and pushed["regions"][3]["name"] == "화산", "올린 game.json 내용이 초안과 같음")
     check(gh.blobs["blob2"][:4] == struct.pack(">I", 0xFFFB9004), "mp3 파일 내용이 그대로 올라감")
     paths = sorted(e["path"] for e in gh.tree["tree"])
     check(paths == sorted(["data/game.json", t["file"]]) and gh.tree["base_tree"] == "tree-c1", f"한 커밋에 바뀐 파일만 {paths}")
@@ -273,16 +288,16 @@ def flows(pw):
     gh.fail_patch = False; gh.calls.clear()
     page.click("[data-a=publish]"); page.click("#aok")
     page.wait_for_selector("#attl:has-text('게시했어요')", timeout=15000)
-    check(gh.ref != "c1" and json.loads(gh.text)["cards"][0]["nm"] == "번개 기어" and t["file"] in gh.files, "게시 성공 → 가짜 저장소에 반영")
+    check(gh.ref != "c1" and json.loads(gh.text)["cars"][0]["nm"] == "번개 카" and t["file"] in gh.files, "게시 성공 → 가짜 저장소에 반영")
     page.screenshot(path=os.path.join(d, "10_published.png"))
     page.click("#ano")
     check(page.inner_text("#chg") == "변경 없음", "게시 후 변경 없음 표시")
 
     # conflict: someone else published meanwhile
-    page.click('[data-a=tab][data-p="card"]'); page.click('.gcard[data-p="cards.2"]')
-    page.fill('input[data-p="cards.2.nm"]', "끈끈 타이어"); page.click("[data-a=close]")
+    page.click('[data-a=tab][data-p="car"]'); page.click('.gcard[data-p="cars.2"]')
+    page.fill('input[data-p="cars.2.nm"]', "끈끈 버기"); page.click("[data-a=close]")
     page.click('[data-a=tab][data-p="publish"]')
-    gh.text = gh.text.replace("접지 타이어", "다른 기기 수정"); gh.calls.clear()
+    gh.text = gh.text.replace("민트 버기", "다른 기기 수정"); gh.calls.clear()
     page.click("[data-a=publish]"); page.click("#aok")
     page.wait_for_selector("#attl:has-text('다른 곳에서 먼저 바뀌었어요')", timeout=15000)
     page.screenshot(path=os.path.join(d, "11_conflict.png"))
@@ -298,7 +313,7 @@ def flows(pw):
     page.click("#aok"); page.wait_for_selector("#attl:has-text('게시했어요')", timeout=15000)
     check(gh.text == base_text and gh.calls[-1][0] == "PATCH", "되돌리기가 새 커밋으로 올라감")
     page.click("#ano")
-    check(draft(page)["cards"][0]["nm"] == "고속 기어", "되돌린 뒤 편집기도 그 버전으로")
+    check(draft(page)["cars"][0]["nm"] == "빨간 번개", "되돌린 뒤 편집기도 그 버전으로")
     page.screenshot(path=os.path.join(d, "13_after_restore.png"), full_page=True)
 
     check(not leaks, "토큰이 api.github.com 밖으로 나가지 않음" + ("" if not leaks else f" {leaks[:2]}"))

@@ -69,16 +69,13 @@ input[type=range]{accent-color:var(--g1);min-height:44px;flex:1;min-width:0}
 .gcard:hover{border-color:#4a4a58;transform:translateY(-2px)}
 .gcard{transition:transform .15s,border-color .15s}
 .gcard .band{align-self:stretch;margin:0 -12px 6px;padding:6px;font-size:12.5px;font-weight:900;background:#2a3a30;color:#9ff0c0}
-.gcard.r1 .band{background:#1d3a44;color:#8fe6ff}.gcard.r2 .band{background:#33274f;color:#cdb8ff}
+.gcard.r1 .band{background:#1d3a44;color:#8fe6ff}.gcard.r2 .band{background:#33274f;color:#cdb8ff}.gcard.r3 .band{background:#4a3b12;color:#ffe08a}
 .gcard .ic{font-size:42px;line-height:1.15}
 .gcard b{font-size:17px}
 .gcard small{font-size:13px;color:var(--mute)}
 .gcard.addc{justify-content:center;font-size:34px;border-style:dashed;color:var(--mute)}
 .gcard.addc b{font-size:15px}
 .sw{width:64px;height:40px;border-radius:12px;margin-top:16px;border:3px solid var(--a,#fff)}
-.slotname{margin:6px 0 0;font-weight:900}
-.fx{display:grid;grid-template-columns:minmax(150px,1fr) minmax(180px,1.4fr) 44px;gap:10px;align-items:end;padding:12px;border-radius:12px;background:var(--panel2);margin-bottom:10px}
-.fx .f>span{font-size:13px}
 .seg{display:inline-flex;padding:4px;border-radius:999px;background:var(--panel2);gap:4px;margin:10px 0}
 .seg button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;font-weight:800;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--grad);color:#07120c}
@@ -122,7 +119,6 @@ a{color:var(--g1)}
   .main{padding:0 14px 96px}
   .top h1{font-size:21px;width:100%}
   .top .btn span{display:none}
-  .fx{grid-template-columns:1fr 44px}.fx .f:nth-child(2){grid-column:1}
   .sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;border-radius:22px 22px 0 0;padding-bottom:calc(20px + var(--sab))}
   #toast{bottom:90px}
 }
@@ -155,23 +151,16 @@ a{color:var(--g1)}
 /* ---------- fixed lists (must match the game's code) ---------- */
 const REPO = 'error5660/car-roguelike', API = 'https://api.github.com/repos/' + REPO;
 const DKEY = 'car-editor-draft', MKEY = 'car-editor-meta', TKEY = 'car-editor-token', MB = 1024 * 1024;
-const EFFECTS = { // ids the game knows (index.html EFFECTS); t = description template
-  spd: { nm: '최고 속도 (%)', t: '최고 속도 +{v}%', pct: 1 }, acc: { nm: '가속 (%)', t: '가속 +{v}%', pct: 1 }, grip: { nm: '핸들링 (%)', t: '핸들링 +{v}%', pct: 1 },
-  nCap: { nm: '니트로 용량 (%)', t: '니트로 용량 +{v}%', pct: 1 }, nRegen: { nm: '니트로 충전 (%)', t: '니트로 충전 +{v}%', pct: 1 },
-  maxhp: { nm: '최대 HP', t: '최대 HP +{v}' }, heal: { nm: 'HP 회복', t: 'HP {v} 회복', run: 1 }, healFull: { nm: 'HP 가득 회복', t: 'HP 가득 회복', none: 1, run: 1 },
-  shield: { nm: '방어막 (충돌 막는 횟수)', t: '충돌 {v}번을 막아요', run: 1, max: 5 }, magnet: { nm: '부품 줍는 범위', t: '부품 줍는 범위 +{v}', max: 20 },
-  time: { nm: '장애물 제한 시간 (초)', t: '장애물 돌파 제한 시간 +{v}초', max: 60 }, armor: { nm: '받는 피해 감소 (%)', t: '받는 피해 -{v}%', pct: 1, cap: 90 },
-  obsDmg: { nm: '장애물 피해 감소 (%)', t: '장애물 피해 -{v}%', pct: 1, cap: 90 },
-  ram: { nm: '차와 부딪혀도 피해 없음', t: '차와 부딪혀도 피해 없음', none: 1 }, spike: { nm: '빙판·기름에 안 미끄러짐', t: '빙판·기름에 안 미끄러지고 도로 밖 감속 절반', none: 1 },
-  nitroFull: { nm: '니트로 가득 차고 출발', t: '니트로 가득 출발', none: 1 },
-};
-const RAR = ['일반', '희귀', '영웅'];
+const SKILLS = [['shield', '🫧 방어막 (다음 충돌 1번 막기)'], ['boost', '🚀 슈퍼부스트 (속도 증가)'], ['magnet', '🧲 자석+수리 (코인 끌어오기, HP 회복)']]; // types index.html knows
+const POW = { shield: 1, boost: 0.25, magnet: 5 }; // default strength when the skill type changes
+const RAR = ['일반', '희귀', '영웅', '전설'];
+const STATS = [['spd', '최고 속도 (km/h)', 60, 300, 1], ['acc', '가속', 3, 40, 0.5], ['grip', '핸들링 (100 = 보통)', 30, 300, 1, 100], ['hp', '내구도 (HP)', 10, 1000, 5], ['nCap', '니트로 용량', 10, 1000, 5]];
 const SCENERY = [['city', '도심 (건물·나무)'], ['desert', '사막 (바위산·선인장)'], ['snow', '설원 (침엽수·눈더미)']];
 const HAZARD = [['oil', '기름 웅덩이 (미끄러짐)'], ['ice', '빙판 (미끄러짐)'], ['rock', '떨어지는 바위']];
 const TRICKS = [['cone', '고깔'], ['barrel', '드럼통'], ['ice', '빙판'], ['oil', '기름 웅덩이'], ['pothole', '도로 구멍'], ['rock', '떨어지는 바위']];
 const OBS = [['cone', '고깔'], ['barrel', '드럼통'], ['pothole', '도로 구멍'], ['rock', '떨어지는 바위'], ['car', '마주 오는 차'], ['oil', '기름 웅덩이'], ['ice', '빙판']];
 const TYPES = [['race', '경주 (3등 안에)'], ['obs', '장애물 돌파 (시간 안에)'], ['boss', '보스전']];
-const TABS = [['region', '🏁', '보스·지역'], ['card', '🃏', '카드'], ['price', '💰', '가격·강화'], ['skin', '🎨', '스킨·아이템'], ['map', '🗺️', '맵'], ['music', '🎵', '음악'], ['publish', '🚀', '게시']];
+const TABS = [['region', '🏁', '보스·지역'], ['car', '🚗', '차량'], ['gacha', '🎰', '뽑기·보상'], ['price', '💰', '레벨업·돌파'], ['map', '🗺️', '맵'], ['music', '🎵', '음악'], ['publish', '🚀', '게시']];
 
 /* ---------- state ---------- */
 let D = null, BASE = null, meta = {}, tab = 'region', M = null, HIST = null, hist = [], fut = [], lastSnap = 0;
@@ -210,9 +199,9 @@ function changes(b = BASE, d = D) {
     if (t.length) out.push({ n: ch + add + del, t: `${label}: ${t.join(', ')}` });
   };
   const obj = (ks, label) => { const n = ks.filter(k => J(b[k]) !== J(d[k])).length; if (n) out.push({ n, t: label }); };
-  arr('regions', '지역·보스·맵'); arr('cards', '카드'); arr('skins', '스킨'); arr('items', '장착 아이템');
-  obj(['upgrades', 'itemPrice'], '강화·가격 바뀜'); obj(['bodies'], '차 종류 능력치 바뀜'); obj(['rules'], '기본 규칙 바뀜');
-  obj(['damage'], '장애물 피해량 바뀜'); obj(['title'], '게임 문구 바뀜'); obj(['slots'], '슬롯 이름 바뀜');
+  arr('regions', '지역·보스·맵'); arr('cars', '차량');
+  obj(['economy'], '뽑기·보상 바뀜'); obj(['stars'], '별 기준 바뀜'); obj(['growth'], '레벨업·돌파 바뀜'); obj(['bodies'], '차체 이름 바뀜'); obj(['rules'], '기본 규칙 바뀜');
+  obj(['damage'], '장애물 피해량 바뀜'); obj(['title'], '게임 문구 바뀜');
   const bt = b.music.tracks, dt = d.music.tracks;
   for (const t of dt) if (!bt.some(x => x.file === t.file)) out.push({ n: 1, t: `음악 올리기: ${t.name}` });
   for (const t of bt) if (!dt.some(x => x.file === t.file)) out.push({ n: 1, t: `음악 삭제: ${t.name}` });
@@ -238,12 +227,6 @@ function validate(d = D) {
   const color = (v, w) => { if (!isColor(v)) E.push(`${w}: 색을 골라 주세요.`); };
   const tracks = new Set(d.music.tracks.map(t => t.file));
   const song = (v, w) => { if (v && !tracks.has(v)) E.push(`${w}: 지정한 음악이 목록에 없어요.`); };
-  const fxs = (fx, w, item) => (fx || []).forEach((f, j) => {
-    const e = EFFECTS[f.effect];
-    if (!e) E.push(`${w} 효과 ${j + 1}: 게임에 없는 효과예요. 다른 효과를 골라 주세요.`);
-    else if (item && e.run) E.push(`${w} 효과 ${j + 1}: 아이템에는 쓸 수 없는 효과예요.`);
-    else if (!e.none) num(f.value, `${w} 효과 ${j + 1}`, 0, e.cap ? e.cap / 100 : Infinity);
-  });
   if (!String(d.title.tag || '').trim()) W.push('타이틀 화면 문구가 비어 있어요.');
   if (!d.regions.length) E.push('지역이 하나도 없어요. 지역을 하나 이상 만들어 주세요.');
   d.regions.forEach((R, i) => {
@@ -271,40 +254,52 @@ function validate(d = D) {
       });
     }
   });
-  if (d.cards.length < 3) E.push('카드는 3장 이상 있어야 해요 (한 번에 3장 중 1장을 고르니까요).');
-  d.cards.forEach((c, i) => {
-    const w = `카드 ${i + 1}(${c.nm || '이름 없음'})`;
-    name(c.nm, w); if (![0, 1, 2].includes(c.r)) E.push(`${w}: 등급을 골라 주세요.`);
-    if (!String(c.ic || '').trim()) W.push(`${w}: 그림(이모지)이 비어 있어요.`);
-    if (!c.fx.length) W.push(`${w}: 효과가 없어요. 골라도 아무 일도 안 일어나요.`);
-    fxs(c.fx, w);
-  });
+  // cars
   const ids = new Set();
-  if (!d.skins.length) E.push('스킨이 하나도 없어요.');
-  if (!d.skins.some(s => s.parts === undefined && s.boss === undefined)) E.push('처음부터 가진 스킨이 하나는 있어야 해요.');
-  d.skins.forEach((s, i) => {
-    const w = `스킨 ${i + 1}(${s.nm || '이름 없음'})`;
-    name(s.nm, w); color(s.c, w); color(s.a, w);
-    if (ids.has(s.id)) E.push(`${w}: 겹치는 스킨이 있어요. 지우고 다시 만들어 주세요.`); ids.add(s.id);
-    if (!d.bodies[s.body]) E.push(`${w}: 차 종류를 골라 주세요.`);
-    if (s.parts !== undefined) num(s.parts, w + ' 가격', 0, 100000);
-    if (s.boss !== undefined && !d.regions[s.boss]) E.push(`${w}: 해금 조건의 지역이 없어요. 다른 지역을 골라 주세요.`);
+  if (!d.cars.length) E.push('차가 하나도 없어요. 차를 하나 이상 만들어 주세요.');
+  if (!d.cars.some(c => c.rar === 0)) E.push('일반 등급 차가 하나는 있어야 해요 (시작 차로 써요).');
+  d.cars.forEach((c, i) => {
+    const w = `차 ${i + 1}(${c.nm || '이름 없음'})`, s = c.skill || {};
+    name(c.nm, w); color(c.c, w); color(c.a, w);
+    if (ids.has(c.id)) E.push(`${w}: 겹치는 차가 있어요. 지우고 다시 만들어 주세요.`); ids.add(c.id);
+    if (![0, 1, 2, 3].includes(c.rar)) E.push(`${w}: 희귀도를 골라 주세요.`);
+    if (!d.bodies[c.body]) E.push(`${w}: 차체를 골라 주세요.`);
+    STATS.forEach(([k, n, min, max, , sc]) => num(c.st[k], `${w} ${n}`, min / (sc || 1), max / (sc || 1)));
+    if (!SKILLS.some(t => t[0] === s.type)) E.push(`${w}: 스킬 종류를 골라 주세요.`);
+    num(s.cd, `${w} 스킬 다시 쓰기 시간`, 1, 120); num(s.dur, `${w} 스킬 지속 시간`, 1, 60);
+    if (s.type === 'boost') num(s.pow, `${w} 속도 증가`, 0, 2);
+    if (s.type === 'magnet') { num(s.pow, `${w} 끌어오는 거리`, 0, 30); num(s.heal, `${w} HP 회복`, 0, 1000); }
   });
-  d.items.forEach((it, i) => {
-    const w = `아이템 ${i + 1}(${it.nm || '이름 없음'})`;
-    name(it.nm, w); if (!d.slots[it.slot]) E.push(`${w}: 장착 자리를 골라 주세요.`);
-    if (ids.has(it.id)) E.push(`${w}: 겹치는 아이템이 있어요. 지우고 다시 만들어 주세요.`); ids.add(it.id);
-    fxs(it.fx, w, true);
-  });
-  Object.entries(d.slots).forEach(([k, v]) => name(v, '장착 자리'));
-  const U = d.upgrades;
-  num(U.max, '강화 최대 레벨', 1, 20); num(U.costBase, '첫 강화 비용', 0, 100000); num(U.costStep, '레벨마다 느는 비용', 0, 100000); num(d.itemPrice, '아이템 가격', 0, 100000);
-  U.list.forEach(u => { name(u.nm, '강화 항목'); num(u.per, `강화 ${u.nm} 레벨당 수치`, 0); });
-  Object.values(d.bodies).forEach(b => { name(b.nm, '차 종류'); num(b.spd, `${b.nm} 최고 속도`, 0.3, 3); num(b.grip, `${b.nm} 핸들링`, 0.3, 3); num(b.hp, `${b.nm} 추가 HP`, 0, 1000); });
+  // gacha & rewards
+  const Ec = d.economy, start = d.cars.find(c => c.id === Ec.startCar);
+  if (!start) E.push('시작 차를 골라 주세요.'); else if (start.rar !== 0) E.push('시작 차는 일반 등급이어야 해요.');
+  num(Ec.startCoins, '시작 코인', 0, 100000);
+  ['pickup', 'firstClear', 'firstPerStage', 'replay', 'perStar', 'dailyBase', 'dailyStep', 'dailyMax'].forEach(k => num(Ec[k], `보상 (${k})`, 0, 100000));
+  num(Ec.gachaOne, '1번 뽑기 비용', 1, 1000000); num(Ec.gachaTen, '10번 뽑기 비용', 1, 1000000); num(Ec.pity, '천장 횟수', 1, 1000);
+  if (Ec.gachaTen > Ec.gachaOne * 10) W.push('10번 뽑기가 1번 뽑기 10번보다 비싸요.');
+  if (Ec.dailyMax < Ec.dailyBase) W.push('매일 보상 최대치가 첫날 보상보다 작아요.');
+  Ec.rates.forEach((v, r) => { num(v, `${RAR[r]} 확률`, 0, 100); if (v > 0 && !d.cars.some(c => c.rar === r)) E.push(`${RAR[r]} 확률이 ${v}%인데 ${RAR[r]} 차가 없어요. 차를 만들거나 확률을 0으로 해 주세요.`); });
+  const sum = Ec.rates.reduce((a, v) => a + (+v || 0), 0);
+  if (Math.abs(sum - 100) > 0.001) E.push(`뽑기 확률을 모두 더하면 100이어야 해요 (지금 ${+sum.toFixed(3)}).`);
+  if (!d.cars.some(c => c.rar >= 2)) W.push('영웅·전설 차가 없어서 천장(확정)이 동작하지 않아요.');
+  // stars
+  const St = d.stars;
+  ['race3', 'race2', 'race1'].forEach(k => num(St[k], '경주 별 기준 등수', 1, 6));
+  ['obs3', 'obs2', 'boss3', 'boss2'].forEach(k => num(St[k], '별 기준 비율', 0, 1));
+  if (!(St.race3 <= St.race2 && St.race2 <= St.race1)) E.push('경주 별 기준: ★★★ 등수 ≤ ★★ 등수 ≤ ★ 등수여야 해요.');
+  if (St.obs3 < St.obs2 || St.boss3 < St.boss2) E.push('별 기준: ★★★ 기준이 ★★ 기준보다 낮을 수 없어요.');
+  // level up & breakthrough
+  const Gr = d.growth;
+  num(Gr.maxLevel, '최고 레벨', 1, 100); num(Gr.costBase, '첫 레벨업 비용', 0, 100000); num(Gr.costStep, '레벨마다 느는 비용', 0, 100000); num(Gr.shardsPerDup, '중복 때 얻는 조각', 1, 100);
+  STATS.forEach(([k, n]) => num(Gr.perLevel[k], `레벨당 ${n} 증가`, 0, 1));
+  if (Gr.starMult.length !== 5) E.push('별 배율은 ★1~★5 다섯 개여야 해요.');
+  Gr.starMult.forEach((v, i) => num(v, `★${i + 1} 배율`, 0.1, 10));
+  if (Gr.shardsToStar.length !== 4) E.push('돌파 조각 수는 ★2~★5 네 개여야 해요.');
+  Gr.shardsToStar.forEach((v, i) => num(v, `★${i + 2} 돌파 조각`, 1, 1000));
+  Object.values(d.bodies).forEach(b => name(b.nm, '차체'));
   const R = d.rules;
-  num(R.startHp, '시작 HP', 1, 10000); ['race', 'obs', 'boss'].forEach(k => num(R.len[k], `${TYPES.find(t => t[0] === k)[1]} 길이`, 200, 5000));
-  ['race', 'obs', 'boss', 'perStage'].forEach(k => num(R.reward[k], '보상 부품', 0, 10000));
-  num(R.timeBase, '장애물 기본 여유 시간', -60, 120); num(R.clearHeal, '통과 후 회복', 0, 10000); num(R.dropChance, '아이템이 떨어질 확률', 0, 1);
+  ['race', 'obs', 'boss'].forEach(k => num(R.len[k], `${TYPES.find(t => t[0] === k)[1]} 길이`, 200, 5000));
+  num(R.timeBase, '장애물 기본 여유 시간', -60, 120);
   OBS.forEach(([k, n]) => num(d.damage[k], `${n} 피해량`, 0, 1000));
   ['title', 'garage', 'result'].forEach(k => song(d.music[k], { title: '타이틀 음악', garage: '차고 음악', result: '결과 화면 음악' }[k]));
   d.music.tracks.forEach(t => {
@@ -328,26 +323,12 @@ function fNum(l, p, min, max, step = 1, h = '', scale = 1) {
 const songs = () => [['', '없음 (조용히)'], ...D.music.tracks.map(t => [t.file, t.name])];
 const btn = (a, p, label, cls = '', extra = '') => `<button class="btn ${cls}" data-a="${a}" data-p="${p}" ${extra}>${label}</button>`;
 const tools = (p, canDel = true) => `<div class="acts">${btn('dup', p, '⧉ 복제')}${btn('del', p, '🗑 삭제', 'danger', canDel ? '' : 'disabled')}</div>`;
-function describe(fx) {
-  return fx.map(f => { const e = EFFECTS[f.effect]; if (!e) return ''; const v = e.pct ? Math.round(f.value * 100) : f.value; return e.t.replace('+{v}', v < 0 ? String(v) : '+' + v).replace('{v}', v); }).filter(Boolean).join(', ');
-}
-function fxRows(p, item) {
-  const list = Object.entries(EFFECTS).filter(([, e]) => !(item && e.run)).map(([k, e]) => [k, e.nm]);
-  return get(p + '.fx').map((f, j) => {
-    const q = `${p}.fx.${j}`, e = EFFECTS[f.effect] || {};
-    const val = e.none ? '<div class="f"><span>얼마나</span><small style="min-height:44px;display:flex;align-items:center">수치가 필요 없는 효과예요</small></div>'
-      : e.pct ? fNum('얼마나 (%)', q + '.value', 0, e.cap || 100, 1, '', 100) : fNum('얼마나', q + '.value', 0, e.max || 100, 1);
-    return `<div class="fx">${fSel('효과 종류', q + '.effect', e.nm ? list : [['', '고르세요'], ...list], '', true)}${val}<button class="btn icon danger" data-a="del" data-p="${q}" aria-label="이 효과 지우기">🗑</button></div>`;
-  }).join('') + `<button class="add sm" data-a="add" data-p="${p}.fx" data-t="fx">＋ 효과 추가</button>`;
-}
+const skillName = t => (SKILLS.find(s => s[0] === t) || ['', '?'])[1].split(' (')[0];
 
 /* ---------- templates for new things ---------- */
 const TPL = {
-  region: () => ({ name: '새 지역', sky: '#c7e6ff', ground: '#7fbf6a', road: '#4a4f66', scenery: 'city', hazard: 'oil', boss: { name: '새 보스', trick: 'cone', body: 'sports', c: '#ff5a4e', a: '#ffffff', desc: '뒤로 고깔을 떨어뜨려요.' }, music: { normal: '', boss: '' }, map: { mode: 'random', stages: [] } }),
-  card: () => ({ r: 0, ic: '⭐', nm: '새 카드', ds: '최고 속도 +5%', fx: [{ effect: 'spd', value: 0.05 }] }),
-  skin: () => ({ id: uid('skin'), nm: '새 스킨', body: 'sports', c: '#ff7ab6', a: '#ffffff', parts: 30 }),
-  item: () => ({ id: uid('item'), slot: 'front', ic: '🔩', nm: '새 아이템', ds: '부품 줍는 범위 +2', fx: [{ effect: 'magnet', value: 2 }] }),
-  fx: () => ({ effect: 'spd', value: 0.05 }),
+  region: () => ({ name: '새 지역', sky: '#c7e6ff', ground: '#7fbf6a', road: '#4a4f66', scenery: 'city', hazard: 'oil', boss: { name: '새 보스', trick: 'cone', body: 'sports', c: '#ff5a4e', a: '#ffffff', desc: '뒤로 고깔을 떨어뜨려요.' }, music: { normal: '', boss: '' }, map: { mode: 'random', seed: Math.floor(Math.random() * 1e6), stages: [] } }),
+  car: () => ({ id: uid('car'), nm: '새 차', rar: 0, body: 'sports', c: '#ff7ab6', a: '#ffffff', st: { spd: 130, acc: 13, grip: 1, hp: 100, nCap: 100 }, skill: { type: 'boost', cd: 18, dur: 5, pow: 0.25, heal: 0 } }),
   stage: (b) => stageOf(D.regions[+b.dataset.r], 'race'),
 };
 function stageOf(R, type) {
@@ -370,36 +351,38 @@ const VIEWS = {
     </section>`).join('')}
     <button class="add" data-a="add" data-p="regions" data-t="region">＋ 새 지역 추가 (보스 정보도 같이 들어가요)</button>`,
 
-  card: () => `<p class="lead">카드를 누르면 고칠 수 있어요. 구간을 통과할 때마다 3장 중 1장을 골라요. 희귀·영웅 카드는 드물게 나와요.</p>
-    <div class="cgrid">${D.cards.map((c, i) => `<button class="gcard r${c.r}" data-a="edit" data-t="card" data-p="cards.${i}"><span class="band">${RAR[c.r] || '?'}</span><span class="ic">${esc(c.ic)}</span><b>${esc(c.nm)}</b><small>${esc(c.ds)}</small></button>`).join('')}
-    <button class="gcard addc" data-a="add" data-p="cards" data-t="card" data-open="card">＋<b>새 카드</b></button></div>`,
+  car: () => { const n = r => D.cars.filter(c => c.rar === r).length; return `<p class="lead">차를 누르면 고칠 수 있어요. 뽑기에서 나오는 차 목록이에요. 지금 ${RAR.map((x, r) => `${x} ${n(r)}대`).join(' · ')}</p>
+    <div class="cgrid">${D.cars.map((c, i) => `<button class="gcard r${c.rar}" data-a="edit" data-t="car" data-p="cars.${i}"><span class="band">${RAR[c.rar] || '?'}</span><span class="sw" style="background:${c.c};--a:${c.a}"></span><b>${esc(c.nm)}</b><small>${esc((D.bodies[c.body] || {}).nm || '?')} · ${esc(skillName(c.skill.type))}${c.id === D.economy.startCar ? ' · 시작 차' : ''}</small></button>`).join('')}
+    <button class="gcard addc" data-a="add" data-p="cars" data-t="car" data-open="car">＋<b>새 차</b></button></div>`; },
 
-  price: () => { const U = D.upgrades, R = D.rules; return `
-    <section class="card"><h3>차고 강화</h3><p class="lead">부품으로 사는 영구 강화예요. 비용 = 첫 비용 + 레벨 × 늘어나는 비용</p>
-      <div class="grid" style="margin-top:12px">${fNum('최대 레벨', 'upgrades.max', 1, 20, 1)}${fNum('첫 강화 비용 (부품)', 'upgrades.costBase', 0, 100)}${fNum('레벨마다 늘어나는 비용', 'upgrades.costStep', 0, 100)}${fNum('장착 아이템 가격 (부품)', 'itemPrice', 0, 300)}</div>
-      ${U.list.map((u, i) => { const pct = u.k !== 'body'; return `<h4>${esc(u.nm)}</h4><div class="grid">${fText('이름', `upgrades.list.${i}.nm`)}${fText('설명', `upgrades.list.${i}.ds`, '차고에 보이는 글')}${pct ? fNum('레벨당 올라가는 양 (%)', `upgrades.list.${i}.per`, 0, 30, 1, '', 100) : fNum('레벨당 올라가는 HP', `upgrades.list.${i}.per`, 0, 100)}</div>`; }).join('')}
-    </section>
-    <section class="card"><h3>차 종류</h3><p class="lead">스킨마다 차 종류가 있어요. 100 = 보통.</p>
-      ${Object.entries(D.bodies).map(([k, b]) => `<h4>${esc(b.nm)}</h4><div class="grid">${fText('이름', `bodies.${k}.nm`)}${fText('설명', `bodies.${k}.ds`)}${fNum('최고 속도', `bodies.${k}.spd`, 50, 150, 1, '', 100)}${fNum('핸들링', `bodies.${k}.grip`, 50, 150, 1, '', 100)}${fNum('추가 HP', `bodies.${k}.hp`, 0, 100)}</div>`).join('')}
-    </section>
+  gacha: () => { const E = D.economy, sum = E.rates.reduce((a, v) => a + (+v || 0), 0); return `
+    <section class="card"><h3>뽑기</h3><p class="lead">코인으로만 뽑아요 (실제 돈은 없어요). 확률을 모두 더하면 100이어야 해요. 지금 합계: <b style="color:${Math.abs(sum - 100) > 0.001 ? 'var(--bad)' : 'var(--g1)'}">${+sum.toFixed(3)}</b></p>
+      <div class="grid" style="margin-top:12px">${RAR.map((r, i) => fNum(`${r} 확률 (%)`, `economy.rates.${i}`, 0, 100, 0.5)).join('')}
+        ${fNum('1번 뽑기 비용 (코인)', 'economy.gachaOne', 10, 1000, 10)}${fNum('10번 뽑기 비용 (코인)', 'economy.gachaTen', 100, 10000, 10, '1번 × 10보다 싸게 하면 할인이에요')}${fNum('천장: 몇 번 안에 영웅 이상 확정', 'economy.pity', 5, 200)}</div></section>
+    <section class="card"><h3>처음 시작</h3><div class="grid" style="margin-top:12px">${fSel('시작 차 (일반 등급)', 'economy.startCar', D.cars.filter(c => c.rar === 0).map(c => [c.id, c.nm]))}${fNum('시작 코인', 'economy.startCoins', 0, 3000, 10)}</div></section>
+    <section class="card"><h3>구간 보상 (코인)</h3><p class="lead">처음 깨면 [첫 보상 + 구간 번호 × 늘어나는 양], 다시 깨면 [다시 깬 보상]. 별이 늘면 늘어난 별 × [별 보너스]를 더 줘요.</p>
+      <div class="grid" style="margin-top:12px">${fNum('길에서 줍는 코인 1개 값', 'economy.pickup', 0, 10)}${fNum('처음 깬 보상', 'economy.firstClear', 0, 500, 5)}${fNum('뒤 구간일수록 더 주는 양', 'economy.firstPerStage', 0, 100)}${fNum('다시 깬 보상', 'economy.replay', 0, 200)}${fNum('별 하나당 보너스', 'economy.perStar', 0, 200)}</div></section>
+    <section class="card"><h3>매일 접속 보상</h3><p class="lead">기기 날짜로 하루 한 번. 연속으로 들어오면 하루마다 조금씩 늘고, 최대치에서 멈춰요.</p>
+      <div class="grid" style="margin-top:12px">${fNum('첫날 코인', 'economy.dailyBase', 0, 500, 5)}${fNum('연속 하루마다 더 주는 코인', 'economy.dailyStep', 0, 100)}${fNum('최대 코인', 'economy.dailyMax', 0, 1000, 5)}</div></section>
+    <section class="card"><h3>별 기준</h3><div class="grid" style="margin-top:12px">
+      ${fNum('경주 ★★★: 몇 등 안', 'stars.race3', 1, 6)}${fNum('경주 ★★: 몇 등 안', 'stars.race2', 1, 6)}${fNum('경주 ★ (통과): 몇 등 안', 'stars.race1', 1, 6, 1, '이보다 늦으면 실패')}
+      ${fNum('장애물 ★★★: 남은 시간 (%)', 'stars.obs3', 0, 100, 1, '', 100)}${fNum('장애물 ★★: 남은 시간 (%)', 'stars.obs2', 0, 100, 1, '', 100)}
+      ${fNum('보스 ★★★: 남은 HP (%)', 'stars.boss3', 0, 100, 1, '', 100)}${fNum('보스 ★★: 남은 HP (%)', 'stars.boss2', 0, 100, 1, '', 100)}</div></section>`; },
+
+  price: () => { const Gr = D.growth, c = l => Gr.costBase + Gr.costStep * (l - 1), total = [...Array(Math.max(0, Gr.maxLevel - 1))].reduce((a, _, i) => a + c(i + 1), 0); return `
+    <section class="card"><h3>레벨업</h3><p class="lead">코인으로 레벨을 올려요. 비용 = 첫 비용 + (레벨 - 1) × 늘어나는 비용. 지금: Lv1→2 🪙${c(1)}, Lv${Math.max(1, Gr.maxLevel - 1)}→${Gr.maxLevel} 🪙${c(Math.max(1, Gr.maxLevel - 1))}, 최고 레벨까지 모두 🪙${total}</p>
+      <div class="grid" style="margin-top:12px">${fNum('최고 레벨', 'growth.maxLevel', 1, 100)}${fNum('첫 레벨업 비용', 'growth.costBase', 0, 500, 5)}${fNum('레벨마다 늘어나는 비용', 'growth.costStep', 0, 200)}</div>
+      <h4>레벨 하나마다 오르는 능력치 (%)</h4><div class="grid">${STATS.map(([k, n]) => fNum(n, `growth.perLevel.${k}`, 0, 20, 0.5, '', 100)).join('')}</div></section>
+    <section class="card"><h3>돌파 (★)</h3><p class="lead">같은 차를 또 뽑으면 조각을 얻고, 조각이 모이면 ★이 올라 모든 능력치에 배율이 곱해져요.</p>
+      <h4>별 배율 (100 = 그대로)</h4><div class="grid">${Gr.starMult.map((_, i) => fNum(`★${i + 1}`, `growth.starMult.${i}`, 50, 300, 1, '', 100)).join('')}</div>
+      <h4>다음 ★까지 필요한 조각</h4><div class="grid">${Gr.shardsToStar.map((_, i) => fNum(`★${i + 1} → ★${i + 2}`, `growth.shardsToStar.${i}`, 1, 50)).join('')}${fNum('중복 1번에 얻는 조각', 'growth.shardsPerDup', 1, 10)}</div></section>
+    <section class="card"><h3>차체 이름</h3><div class="grid" style="margin-top:12px">${Object.keys(D.bodies).map(k => fText(k === 'sports' ? '스포츠카 모양' : k === 'truck' ? '트럭 모양' : '버기 모양', `bodies.${k}.nm`)).join('')}</div></section>
     <section class="card"><h3>기본 규칙</h3>
-      <div class="grid" style="margin-top:12px">${fNum('시작 HP', 'rules.startHp', 10, 300)}${fNum('통과 후 HP 회복', 'rules.clearHeal', 0, 100)}${fNum('아이템이 떨어질 확률 (%)', 'rules.dropChance', 0, 100, 1, '보스는 항상 떨어뜨려요', 100)}
-        ${fNum('경주 구간 길이', 'rules.len.race', 300, 3000, 50)}${fNum('장애물 구간 길이', 'rules.len.obs', 300, 3000, 50)}${fNum('보스 구간 길이', 'rules.len.boss', 300, 3000, 50)}
-        ${fNum('장애물 구간 여유 시간 (초)', 'rules.timeBase', -20, 60, 1, '길이로 정한 시간에 더해져요')}
-        ${fNum('경주 통과 보상 (부품)', 'rules.reward.race', 0, 100)}${fNum('장애물 통과 보상 (부품)', 'rules.reward.obs', 0, 100)}${fNum('보스 격파 보상 (부품)', 'rules.reward.boss', 0, 200)}${fNum('뒤 구간일수록 더 주는 보상', 'rules.reward.perStage', 0, 20, 1, '구간 번호 × 이 값만큼 더 줘요')}</div>
-    </section>`; },
-
-  skin: () => `
-    <section class="card"><h3>스킨</h3><p class="lead">누르면 이름·색·차 종류·여는 방법을 고칠 수 있어요.</p>
-      <div class="cgrid" style="margin-top:12px">${D.skins.map((s, i) => `<button class="gcard" data-a="edit" data-t="skin" data-p="skins.${i}"><span class="sw" style="background:${s.c};--a:${s.a}"></span><b>${esc(s.nm)}</b><small>${esc((D.bodies[s.body] || {}).nm || '?')} · ${s.boss !== undefined ? `${esc((D.regions[s.boss] || {}).name || '?')} 보스 처치` : s.parts !== undefined ? `⚙ ${s.parts}` : '처음부터'}</small></button>`).join('')}
-      <button class="gcard addc" data-a="add" data-p="skins" data-t="skin" data-open="skin">＋<b>새 스킨</b></button></div></section>
-    <section class="card"><h3>장착 아이템</h3><p class="lead">차고에서 부품으로 사거나 보스·구간에서 얻어요.</p>
-      ${Object.entries(D.slots).map(([k, n]) => `<p class="slotname">${esc(n)}</p><div class="cgrid" style="margin-top:8px">${D.items.map((it, i) => it.slot !== k ? '' : `<button class="gcard" data-a="edit" data-t="item" data-p="items.${i}"><span class="ic" style="margin-top:14px">${esc(it.ic)}</span><b>${esc(it.nm)}</b><small>${esc(it.ds)}</small></button>`).join('')}</div>`).join('')}
-      <button class="add" style="width:100%;margin-top:14px" data-a="add" data-p="items" data-t="item" data-open="item">＋ 새 아이템</button>
-      <h4>장착 자리 이름</h4><div class="grid">${Object.keys(D.slots).map(k => fText('자리 이름', `slots.${k}`)).join('')}</div></section>`,
+      <div class="grid" style="margin-top:12px">${fNum('경주 구간 길이', 'rules.len.race', 300, 3000, 50)}${fNum('장애물 구간 길이', 'rules.len.obs', 300, 3000, 50)}${fNum('보스 구간 길이', 'rules.len.boss', 300, 3000, 50)}
+        ${fNum('장애물 구간 여유 시간 (초)', 'rules.timeBase', -20, 60, 1, '길이로 정한 시간에 더해져요')}</div></section>`; },
 
   map: () => `
-    <p class="lead">지역마다 구간 구성을 정해요. [무작위]는 지금처럼 구간 1~4가 경주·장애물 중 무작위(둘 다 꼭 들어감)이고 5번째가 보스전이에요.</p>
+    <p class="lead">지역마다 구간 구성을 정해요. [무작위]는 구간 1~4가 경주·장애물 중 하나(둘 다 꼭 들어감)이고 5번째가 보스전이에요. 무작위 결과는 지역마다 한 번 정해져서 바뀌지 않아요.</p>
     ${D.regions.map((R, i) => `<section class="card"><h3>${esc(R.name)}</h3>
       <div class="seg" role="group" aria-label="구간 구성 방식"><button data-a="mode" data-p="regions.${i}" data-v="random" aria-pressed="${R.map.mode !== 'custom'}">무작위</button><button data-a="mode" data-p="regions.${i}" data-v="custom" aria-pressed="${R.map.mode === 'custom'}">직접 지정</button></div>
       ${R.map.mode !== 'custom' ? '<p class="lead">무작위 5구간: 경주/장애물 4개 + 보스전</p>' : R.map.stages.map((s, k) => { const p = `regions.${i}.map.stages.${k}`; return `<div class="stage"><div class="sno">${k + 1}</div><div>
@@ -419,7 +402,7 @@ const VIEWS = {
         <div>${fText('보여줄 이름', `music.tracks.${i}.name`)}<small>${fmtDur(t.dur)} · ${(t.size / MB).toFixed(1)}MB ${t.size > 10 * MB ? '⚠️ 큼' : ''} ${uploads().includes(t.file) ? '<span class="new">· 새 파일 (게시 전)</span>' : ''}</small></div>
         <span></span><button class="btn icon danger" data-a="deltrack" data-p="${i}" aria-label="음악 지우기">🗑</button></div>`).join('')}</section>
     <section class="card"><h3>화면별 음악</h3><p class="lead">고르지 않은 화면은 조용해요. 화면이 바뀌면 부드럽게 넘어가요.</p>
-      <div class="grid" style="margin-top:12px">${fSel('타이틀 화면', 'music.title', songs())}${fSel('차고', 'music.garage', songs())}${fSel('결과 화면 (주행 끝)', 'music.result', songs())}</div>
+      <div class="grid" style="margin-top:12px">${fSel('타이틀 화면', 'music.title', songs())}${fSel('메뉴·차고·뽑기·도감', 'music.garage', songs())}${fSel('결과 화면 (구간 끝)', 'music.result', songs())}</div>
       ${D.regions.map((R, i) => `<h4>${esc(R.name)}</h4><div class="grid">${fSel('일반 구간', `regions.${i}.music.normal`, songs())}${fSel('보스전', `regions.${i}.music.boss`, songs())}</div>`).join('')}</section>`,
 
   publish: () => { const v = validate(), ch = changes(), t = token(); return `
@@ -447,11 +430,11 @@ const VIEWS = {
     </section>`; },
 };
 const EDITS = {
-  card: p => [get(p).nm || '카드', `<div class="grid">${fText('그림 (이모지)', p + '.ic', '키보드의 이모지 버튼으로 넣어요')}${fText('카드 이름', p + '.nm')}${fSel('등급', p + '.r', RAR.map((n, i) => [i, n]), '희귀·영웅은 드물게 나와요', true)}${fText('설명', p + '.ds', '효과를 바꾸면 저절로 채워져요')}</div><h4>효과</h4>${fxRows(p)}<div class="row">${tools(p, D.cards.length > 3)}</div>`],
-  skin: p => { const s = get(p), how = s.boss !== undefined ? 'boss' : s.parts !== undefined ? 'parts' : 'free'; return [s.nm || '스킨', `<div class="grid">${fText('스킨 이름', p + '.nm')}${fSel('차 종류', p + '.body', Object.entries(D.bodies).map(([k, b]) => [k, `${b.nm} (${b.ds})`]))}${fColor('차 색', p + '.c')}${fColor('포인트 색', p + '.a')}
-    <label class="f"><span>여는 방법</span><select data-u="${p}">${opt([['free', '처음부터 가짐'], ['parts', '부품으로 사기'], ['boss', '보스를 이기면 열림']], how)}</select></label>
-    ${how === 'parts' ? fNum('가격 (부품)', p + '.parts', 0, 200) : how === 'boss' ? fSel('어느 지역 보스?', p + '.boss', D.regions.map((R, i) => [i, R.name])) : ''}</div><div class="row">${tools(p, D.skins.length > 1)}</div>`]; },
-  item: p => [get(p).nm || '아이템', `<div class="grid">${fText('그림 (이모지)', p + '.ic')}${fText('아이템 이름', p + '.nm')}${fSel('장착 자리', p + '.slot', Object.entries(D.slots), '', true)}${fText('설명', p + '.ds', '효과를 바꾸면 저절로 채워져요')}</div><h4>효과</h4>${fxRows(p, true)}<div class="row">${tools(p)}</div>`],
+  car: p => { const c = get(p), t = c.skill.type, q = p + '.skill'; return [c.nm || '차', `<div class="grid">${fText('차 이름', p + '.nm')}${fSel('희귀도', p + '.rar', RAR.map((n, i) => [i, n]), '뽑기 확률은 뽑기·보상 탭에서', true)}${fSel('차체 모양', p + '.body', Object.entries(D.bodies).map(([k, b]) => [k, b.nm]))}${fColor('차 색', p + '.c')}${fColor('포인트 색', p + '.a')}</div>
+    <h4>기본 능력치 (레벨 1, ★1)</h4><div class="grid">${STATS.map(([k, n, min, max, step, sc]) => fNum(n, `${p}.st.${k}`, min, max, step, '', sc || 1)).join('')}</div>
+    <h4>고유 스킬</h4><div class="grid">${fSel('스킬 종류', q + '.type', SKILLS, '', true)}${fNum('다시 쓰기까지 (초)', q + '.cd', 1, 120)}${fNum(t === 'shield' ? '방어막 유지 시간 (초)' : '지속 시간 (초)', q + '.dur', 1, 60)}
+      ${t === 'boost' ? fNum('속도 증가 (%)', q + '.pow', 0, 200, 5, '', 100) : t === 'magnet' ? fNum('코인 끌어오는 거리', q + '.pow', 0, 30) + fNum('HP 회복', q + '.heal', 0, 200) : ''}</div>
+    <div class="row">${tools(p, D.cars.length > 1)}</div>`]; },
 };
 function render() {
   $('#tabs').innerHTML = TABS.map(([k, ic, n]) => `<button class="tab" data-a="tab" data-p="${k}" ${k === tab ? 'aria-current="page"' : ''}><i aria-hidden="true">${ic}</i>${n}</button>`).join('');
@@ -466,15 +449,8 @@ function render() {
 }
 
 /* ---------- editing ---------- */
-function afterFx(p) { const m = p.match(/^((?:cards|items)\.\d+)\.fx/); if (m) { const o = get(m[1]); o.ds = describe(o.fx); const el = document.querySelector(`[data-p="${m[1]}.ds"]`); if (el) el.value = o.ds; } }
 document.addEventListener('input', e => {
   const el = e.target;
-  if (el.dataset.u) { // skin unlock method
-    snap(true); const s = get(el.dataset.u);
-    delete s.parts; delete s.boss;
-    if (el.value === 'parts') s.parts = 30; else if (el.value === 'boss') s.boss = 0;
-    persist(); return render();
-  }
   const p = el.dataset.p; if (!p) return;
   snap();
   let v = el.value;
@@ -484,8 +460,8 @@ document.addEventListener('input', e => {
     for (const o of document.querySelectorAll(`input[data-p="${CSS.escape(p)}"]`)) if (o !== el && el.value !== '') o.value = el.value;
   } else if (el.hasAttribute('data-n')) v = +v;
   put(p, v);
+  if (/^cars\.\d+\.skill\.type$/.test(p)) put(p.replace(/type$/, 'pow'), POW[v]); // strength means something else per type
   for (const o of document.querySelectorAll(`[data-show="${CSS.escape(p)}"]`)) o.textContent = v;
-  afterFx(p);
   persist();
   if (el.hasAttribute('data-r')) render();
 });
@@ -495,7 +471,7 @@ const ACT = {
   close: () => { M = null; render(); },
   undo: () => undoRedo(hist, fut), redo: () => undoRedo(fut, hist),
   add: (p, b) => {
-    snap(true); const list = get(p); list.push(TPL[b.dataset.t](b)); afterFx(p); persist();
+    snap(true); const list = get(p); list.push(TPL[b.dataset.t](b)); persist();
     if (b.dataset.open) M = { kind: b.dataset.open, p: `${p}.${list.length - 1}` };
     render(); if (!b.dataset.open) toast('추가했어요.');
   },
@@ -503,15 +479,14 @@ const ACT = {
     snap(true); const ks = p.split('.'), i = +ks.pop(), list = get(ks.join('.')), c = clone(list[i]);
     if (c.id) c.id = uid(c.id.replace(/[^a-z]/g, '').slice(0, 5) || 'x');
     for (const k of ['nm', 'name']) if (c[k]) c[k] += ' (복사)';
-    list.splice(i + 1, 0, c); afterFx(p); persist();
+    list.splice(i + 1, 0, c); persist();
     if (M) M.p = `${ks.join('.')}.${i + 1}`;
     render(); toast('복제했어요.');
   },
   del: p => {
     snap(true); const ks = p.split('.'), i = +ks.pop(), lp = ks.join('.'), list = get(lp);
     list.splice(i, 1);
-    if (lp === 'regions') for (const s of D.skins) if (s.boss !== undefined) { if (s.boss === i) { delete s.boss; s.parts = 30; } else if (s.boss > i) s.boss--; } // keep skin unlocks pointing at the same region
-    afterFx(p); if (M && (M.p === p || M.p.startsWith(p + '.'))) M = null;
+    if (M && (M.p === p || M.p.startsWith(p + '.'))) M = null;
     persist(); render(); toast('지웠어요. 잘못 지웠으면 ↶ 실행 취소를 누르세요.');
   },
   mv: (p, b) => { snap(true); const ks = p.split('.'), i = +ks.pop(), list = get(ks.join('.')), j = i + +b.dataset.d; [list[i], list[j]] = [list[j], list[i]]; persist(); render(); },
@@ -558,6 +533,7 @@ const ACT = {
       busy('예전 버전을 가져오는 중…');
       const f = await gh('GET', `/contents/data/game.json?ref=${h.sha}`), text = b64dec(f.content), old = JSON.parse(text);
       closeAsk();
+      if (!Array.isArray(old.cars)) return ask('되돌릴 수 없어요', '<p>예전 방식(로그라이크) 버전이라 지금 게임과 맞지 않아요.</p>', null, '확인');
       const v = validate(old);
       if (v.E.length) return ask('되돌릴 수 없어요', `<p>그 버전에 문제가 있어요:</p><ul>${v.E.slice(0, 5).map(e => `<li>${esc(e)}</li>`).join('')}</ul>`, null, '확인');
       if (!await ask('이 버전으로 되돌릴까요?', `<p><b>${esc(h.date)}</b> 버전<br>${esc(h.msg)}</p><p>게임이 그때 상태로 돌아가요. 지금 편집 중인 초안은 사라져요.</p>`, '되돌리기')) return;
@@ -704,6 +680,7 @@ async function push(text, message, opts, onOk) {
   try { meta = JSON.parse(localStorage.getItem(MKEY)) || {}; draft = JSON.parse(localStorage.getItem(DKEY)); } catch (e) { meta = {}; draft = null; }
   // an untouched draft follows the published file, except right after this device published (Pages takes ~1 min)
   if (draft && meta.baseText && J(draft) === J(JSON.parse(meta.baseText)) && Date.now() - (meta.at || 0) > 5 * 60e3) draft = null;
+  if (draft && !Array.isArray(draft.cars)) draft = null; // a draft from the old roguelike format no longer fits
   if (!draft || !meta.baseText) { meta = { baseText: text }; draft = JSON.parse(text); }
   D = draft; BASE = JSON.parse(meta.baseText);
   persist(); render();

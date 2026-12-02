@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,">
 <style>
 :root{
-  --ink:#1b1f3b; --sun:#ffd23f; --tomato:#ff5a4e; --mint:#3ddc97; --sky:#2f9bff; --grape:#7b5cff; --paper:#ffffff; --soft:#eef3ff;
+  --ink:#1b1f3b; --sun:#ffd23f; --tomato:#ff5a4e; --mint:#3ddc97; --sky:#2f9bff; --grape:#7b5cff; --paper:#ffffff; --soft:#eef3ff; --lite:#c9cbe8;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
   font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
   color:var(--ink);
@@ -16,28 +16,33 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit}
-.btn{font-weight:800;font-size:17px;border:3px solid var(--ink);border-radius:14px;background:var(--sun);box-shadow:0 5px 0 var(--ink);padding:12px 20px;min-height:56px;cursor:pointer;transition:transform .1s,box-shadow .1s}
+.btn{font-weight:800;font-size:17px;border:3px solid var(--ink);border-radius:14px;background:var(--sun);color:var(--ink);box-shadow:0 5px 0 var(--ink);padding:12px 20px;min-height:56px;cursor:pointer;transition:transform .1s,box-shadow .1s}
 .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
-.btn:focus-visible,.tab:focus-visible,.card:focus-visible,.tile:focus-visible{outline:3px solid var(--grape);outline-offset:3px}
+.btn:focus-visible,.tab:focus-visible,.tile:focus-visible,.node:focus-visible{outline:3px solid var(--grape);outline-offset:3px}
 .btn:disabled{opacity:.45;cursor:default;transform:none;box-shadow:0 5px 0 var(--ink)}
 .btn.big{font-size:21px;padding:14px 28px;min-height:64px}
 .btn.sm{font-size:15px;min-height:48px;padding:8px 14px}
 .btn.ghost{background:var(--paper)}
 .btn.red{background:var(--tomato);color:#fff}
-.panel{background:var(--paper);border:3px solid var(--ink);border-radius:20px;box-shadow:0 7px 0 var(--ink);animation:rise .25s cubic-bezier(.2,0,0,1) both}
+.panel{background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:0 7px 0 var(--ink);animation:rise .25s cubic-bezier(.2,0,0,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
 
 /* overlay screens */
 #screen{position:fixed;inset:0;display:none;padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));overflow:auto;touch-action:pan-y}
 #screen.on{display:flex}
+/* menus: dark with soft gradients; thin = car visible on the left */
+#screen.dark{color:#fff;background:radial-gradient(70% 90% at 8% 0%,rgba(123,92,255,.5),transparent 70%),radial-gradient(60% 80% at 100% 100%,rgba(47,155,255,.38),transparent 70%),linear-gradient(160deg,#141733,#231a46)}
+#screen.thin{color:#fff;background:linear-gradient(90deg,rgba(20,23,51,0) 0 34%,rgba(20,23,51,.85) 56%,#1b1840)}
+@media (max-aspect-ratio:1/1){#screen.thin{background:linear-gradient(180deg,rgba(20,23,51,0) 0 30%,rgba(20,23,51,.9) 50%)}}
+.lite{color:var(--lite);font-size:15px;font-weight:700;margin:0}
 .center{margin:auto;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;max-width:560px;width:100%}
 .logo{margin:0;font-size:clamp(64px,17vw,132px);font-weight:900;line-height:.92;letter-spacing:-.04em;color:var(--sun);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:0 8px 0 var(--ink);transform:rotate(-4deg)}
 .logo span{display:block}
 .logo span+span{color:var(--tomato);margin-left:.5em}
 .tag{margin:0;font-size:18px;font-weight:700;background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:8px 14px;max-width:34ch}
 .muted{font-size:15px;font-weight:700;margin:0;color:#4a4f6a}
-.chiptext{background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:6px 12px}
+.chiptext{background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:6px 12px}
 .box{padding:22px 20px;width:100%;display:flex;flex-direction:column;gap:12px;align-items:center}
 .stageno{font-size:clamp(64px,16vw,96px);font-weight:900;line-height:1;letter-spacing:-.04em}
 .badge{display:inline-block;font-weight:900;font-size:16px;padding:6px 14px;border:3px solid var(--ink);border-radius:999px;background:var(--mint)}
@@ -46,48 +51,77 @@ button{font:inherit;color:inherit}
 .stats{display:grid;grid-template-columns:1fr auto;gap:6px 18px;font-size:17px;font-weight:700;width:100%;max-width:300px;text-align:left}
 .stats b{text-align:right;font-variant-numeric:tabular-nums}
 .big-word{font-size:clamp(48px,13vw,80px);font-weight:900;margin:0;letter-spacing:-.03em;line-height:1}
+.bigstar{font-size:44px;line-height:1;color:var(--sun);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;letter-spacing:4px}
 .drop{display:flex;gap:10px;align-items:center;background:var(--soft);border:3px dashed var(--grape);border-radius:14px;padding:10px 14px;font-weight:800}
+.row2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
 
-/* cards */
-.cards{display:flex;gap:14px;width:100%;justify-content:center;flex-wrap:wrap}
-.card{flex:1 1 200px;max-width:240px;min-height:200px;background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:0 7px 0 var(--ink);padding:0 0 16px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;overflow:hidden;animation:rise .25s cubic-bezier(.2,0,0,1) both;transition:transform .12s}
-.card:hover{transform:translateY(-3px)}
-.card:active{transform:translateY(3px)}
-.card .band{align-self:stretch;padding:6px;font-weight:900;font-size:14px;border-bottom:3px solid var(--ink)}
-.r0 .band{background:var(--mint)}.r1 .band{background:var(--sky);color:#fff}.r2 .band{background:var(--grape);color:#fff}
-.card .ic{font-size:46px;line-height:1.2}
-.card .nm{font-size:20px;font-weight:900}
-.card .ds{font-size:16px;font-weight:600;padding:0 12px;line-height:1.4}
-
-/* garage */
-.garage{position:relative;width:100%;height:100%;display:flex;flex-direction:column}
+/* layout pieces */
+.wrap{width:100%;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .gbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.chip{background:var(--paper);border:3px solid var(--ink);border-radius:999px;padding:8px 16px;font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}
-.sheet{position:absolute;right:0;bottom:0;width:100%;height:58%;display:flex;flex-direction:column;padding:12px;gap:10px}
-@media (min-aspect-ratio:1/1) and (min-width:700px){.sheet{width:420px;height:calc(100% - 70px)}}
-.tabs{display:flex;gap:8px}
-.tab{flex:1;min-height:52px;font-weight:900;font-size:17px;border:3px solid var(--ink);border-radius:12px;background:var(--soft);cursor:pointer}
-.tab[aria-selected="true"]{background:var(--ink);color:#fff}
+.gbar h2{margin:0;font-size:26px;font-weight:900;flex:1}
+.chip{background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:8px 16px;font-weight:900;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rar{display:inline-block;padding:3px 10px;border:2px solid var(--ink);border-radius:999px;font-size:13px;font-weight:900;color:var(--ink)}
+.r0 .band,.rar.r0{background:var(--mint)}.r1 .band,.rar.r1{background:var(--sky);color:#fff}.r2 .band,.rar.r2{background:var(--grape);color:#fff}.r3 .band,.rar.r3{background:linear-gradient(90deg,#ffd23f,#ff8a3d,#ffd23f)}
+.sw{width:44px;height:26px;border:3px solid var(--ink);border-radius:8px;flex:none}
+.sw.sil{background:#0b0d1c!important;border-color:#0b0d1c!important}
+
+/* main menu */
+.mlay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px;align-items:center;flex:1}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mbtn{min-height:100px;font-size:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.mbtn small{font-size:14px;font-weight:700;opacity:.85}
+.mbtn.b1{background:var(--sun)}.mbtn.b2{background:var(--mint)}.mbtn.b3{background:#ff9ad5}.mbtn.b4{background:#9fd5ff}
+.mycar{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:16px}
+.mycar h3{margin:0;font-size:22px}
+.gift{background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:10px 14px;font-weight:900;animation:rise .3s both}
+@media (max-width:640px){.mlay{grid-template-columns:1fr}}
+
+/* stage map */
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{flex:1;min-width:110px;min-height:52px;font-weight:900;font-size:17px;border:3px solid var(--ink);border-radius:12px;background:var(--soft);color:var(--ink);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--sun)}
+.tab:disabled{opacity:.45;cursor:default}
+.road{display:flex;gap:22px;overflow-x:auto;padding:14px 6px 20px;touch-action:pan-x pan-y}
+.node{position:relative;flex:0 0 auto;width:120px;min-height:120px;border:3px solid var(--ink);border-radius:22px;background:var(--paper);color:var(--ink);box-shadow:0 6px 0 #0a0c1e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:900;cursor:pointer}
+.node+.node::before{content:"";position:absolute;left:-25px;top:50%;width:22px;height:6px;margin-top:-3px;background:rgba(255,255,255,.45);border-radius:3px}
+.node b{font-size:24px}.node span{font-size:14px}
+.node .st{color:#e0a800;font-size:19px;letter-spacing:1px;-webkit-text-stroke:1px var(--ink)}
+.node.boss{background:#ffe1dd}.node.next{background:var(--sun)}
+.node:disabled{opacity:.4;cursor:default}
+
+/* garage / gacha result sheet (right side) */
+.garage{position:relative;width:100%;height:100%;display:flex;flex-direction:column}
+.sheet{position:absolute;right:0;bottom:0;width:100%;height:60%;display:flex;flex-direction:column;padding:12px;gap:10px}
+@media (min-aspect-ratio:1/1) and (min-width:700px){.sheet{width:min(560px,58%);height:calc(100% - 70px)}.garage>.gbar{width:calc(100% - min(560px,58%) - 12px)}}
 .tabbody{flex:1;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:10px;padding:2px 2px 6px}
-.row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;border:3px solid var(--ink);border-radius:14px;padding:10px 12px;background:var(--paper)}
-.row h3{margin:0;font-size:17px;font-weight:900}
-.row p{margin:0;font-size:14px;font-weight:600;opacity:.8}
-.pips{display:flex;gap:4px;margin-top:4px}
-.pips i{width:18px;height:10px;border:2px solid var(--ink);border-radius:3px}
-.pips i.on{background:var(--mint)}
-.row .btn{grid-row:span 3;min-width:96px}
+.cstats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cstats div{background:var(--soft);border:2px solid var(--ink);border-radius:10px;padding:4px 6px;text-align:center;font-size:13px;font-weight:800}
+.cstats b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.sk{margin:0;font-size:15px;font-weight:700;line-height:1.4}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
-.tile{border:3px solid var(--ink);border-radius:14px;background:var(--paper);padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;min-height:112px;font-weight:800}
+.tile{border:3px solid var(--ink);border-radius:14px;background:var(--paper);color:var(--ink);padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;min-height:112px;font-weight:800;font-size:15px;text-align:center}
 .tile[aria-pressed="true"]{background:var(--sun);box-shadow:inset 0 0 0 3px var(--ink)}
-.tile.locked{background:var(--soft)}
-.sw{width:44px;height:26px;border:3px solid var(--ink);border-radius:8px}
-.tile small{font-size:13px;font-weight:700;opacity:.8;line-height:1.3;text-align:center}
-.slot{font-size:15px;font-weight:900;margin:6px 2px 0}
-.go{width:100%}
+.tile small{font-size:13px;font-weight:700;opacity:.8;line-height:1.3}
+.tile.no{background:#dfe2f0}
+
+/* gacha */
+.gpanel{padding:20px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;max-width:620px;margin:auto;width:100%}
+.gpanel h2{margin:0;font-size:30px}
+.pity{font-weight:900;font-size:17px;background:var(--soft);border:2px solid var(--ink);border-radius:12px;padding:6px 12px}
+.pulls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.pulls.one{grid-template-columns:minmax(0,220px);justify-content:center}
+.pcard{position:relative;overflow:hidden;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:0 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:13px;text-align:center;animation:flip .45s cubic-bezier(.2,0,0,1) both}
+.pcard .band{align-self:stretch;padding:3px;font-weight:900;font-size:13px;border-bottom:3px solid var(--ink)}
+.pcard .sw{margin-top:4px}
+.pcard .new{color:var(--tomato);font-weight:900}
+.pcard.r2{box-shadow:0 0 0 3px #fff,0 0 18px 5px #a78bff}.pcard.r3{box-shadow:0 0 0 3px #fff,0 0 22px 7px #ffd23f}
+.pcard.r2::after,.pcard.r3::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.8) 50%,transparent 70%);transform:translateX(-120%);animation:shine 1.5s .5s ease-in-out infinite;pointer-events:none}
+@keyframes shine{to{transform:translateX(120%)}}
+@keyframes flip{from{opacity:0;transform:rotateY(90deg) scale(.7)}}
 
 /* HUD */
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(10px + var(--sat)) calc(12px + var(--sar)) 0 calc(12px + var(--sal));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;font-weight:900}
-#hud[hidden],#touch[hidden]{display:none}
+#hud[hidden],#touch[hidden],#skill[hidden]{display:none}
 .hl{display:flex;flex-direction:column;gap:6px;width:min(36vw,220px)}
 .bar{position:relative;height:24px;border:3px solid var(--ink);border-radius:10px;background:var(--paper);overflow:hidden}
 .bar i{position:absolute;inset:0;transform-origin:left;background:var(--tomato)}
@@ -101,7 +135,11 @@ button{font:inherit;color:inherit}
 #goal{white-space:nowrap;background:var(--ink);color:#fff;border-radius:12px;padding:6px 10px;font-size:20px;font-variant-numeric:tabular-nums;min-width:64px;text-align:center}
 #goal.warn{background:var(--tomato)}
 #pauseBtn{pointer-events:auto;width:48px;padding:0}
-#parts{display:block;width:max-content;margin:6px auto 0}
+#skill{position:fixed;left:50%;bottom:calc(14px + var(--sab));transform:translateX(-50%);min-width:160px;min-height:64px;border:3px solid var(--ink);border-radius:20px;background:var(--mint);color:var(--ink);box-shadow:0 5px 0 var(--ink);font-weight:900;font-size:17px;padding:6px 14px;touch-action:none;cursor:pointer}
+#skill.cool{background:#c9cbd8}
+#skill.act{background:var(--sun)}
+#skill kbd{font:inherit;font-size:13px;background:var(--ink);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px}
+.touch #skill kbd{display:none}
 
 /* touch controls */
 #touch{position:fixed;left:0;right:0;bottom:0;padding:0 calc(14px + var(--sar)) calc(16px + var(--sab)) calc(14px + var(--sal));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
@@ -118,7 +156,7 @@ button{font:inherit;color:inherit}
 #hitfx.on{opacity:1;transition:none}
 #err{position:fixed;inset:auto 16px 16px;display:none;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:14px;font-weight:700}
 
-#draftTag{position:fixed;left:50%;bottom:calc(6px + var(--sab));transform:translateX(-50%);z-index:5;background:var(--grape);color:#fff;font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;pointer-events:none}
+#draftTag{position:fixed;left:50%;top:calc(4px + var(--sat));transform:translateX(-50%);z-index:5;background:var(--grape);color:#fff;font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;pointer-events:none}
 #draftTag[hidden]{display:none}
 .vol{display:flex;gap:10px;align-items:center}
 .vol input{width:150px;accent-color:var(--grape)}
@@ -133,18 +171,23 @@ button{font:inherit;color:inherit}
   .logo{font-size:clamp(48px,15vh,80px)}.logo span{display:inline-block}.logo span+span{margin-left:.25em}
   .box{flex-direction:row;justify-content:center;gap:24px;padding:14px 18px;text-align:left}
   .box .lead{flex:0 0 auto;min-width:150px}.box .rest{align-items:stretch;max-width:380px}
-  .stageno{font-size:64px}.big-word{font-size:40px}
+  .stageno{font-size:64px}.big-word{font-size:40px}.bigstar{font-size:34px}
   .goal{font-size:16px}.stats{font-size:15px;gap:3px 14px}
   .btn.big{min-height:56px;padding:10px 22px;font-size:19px}
-  .card{min-height:160px;gap:4px}.card .ic{font-size:34px}.card .nm{font-size:18px}
-  .sheet{top:0;height:100%;width:400px;padding:10px;gap:8px}
-  .gbar{width:calc(100% - 412px)}
-  .tab{min-height:44px}.row{padding:6px 10px}.tile{min-height:96px;padding:6px}
+  .wrap{gap:8px}.gbar h2{font-size:21px}.chip{font-size:16px;padding:6px 12px}
+  .mbtn{min-height:76px;font-size:20px}.mgrid{gap:10px}.mycar{padding:10px;gap:6px}.mycar h3{font-size:19px}
+  .node{width:96px;min-height:96px}.node b{font-size:20px}.road{padding:8px 4px 12px}
+  .tab{min-height:44px}
+  .sheet{top:0;height:100%;padding:10px;gap:8px}
+  .tile{min-height:92px;padding:6px}.cstats b{font-size:15px}
+  .gpanel{padding:12px;gap:8px}.gpanel h2{font-size:24px}
+  .pcard .sw{display:none}.pcard{gap:2px;padding-bottom:4px}
   #hud{padding-top:calc(6px + var(--sat))}
   .hc>div{font-size:14px;padding:2px 8px}#spd{display:inline-block;margin:0 0 0 6px}
   #goal{font-size:17px;padding:4px 10px}#pauseBtn{min-height:44px;width:44px}
   .bar{height:20px}.bar span{line-height:14px;font-size:12px}.bar.ni{height:18px}.bar.ni span{line-height:12px;font-size:12px}
   #touch button{width:72px;height:72px}#touch [data-k=down]{height:60px;width:78px}#touch .nit{width:84px;height:84px}
+  #skill{min-height:56px;min-width:140px;font-size:15px}
 }
 @media (max-width:420px){.hc>div{font-size:14px;padding:3px 8px}#goal{font-size:18px}.hl{width:30vw}}
 @media (prefers-reduced-motion:reduce){
@@ -167,6 +210,7 @@ button{font:inherit;color:inherit}
   <div><button data-k="left" aria-label="왼쪽으로">◀</button><button data-k="right" aria-label="오른쪽으로">▶</button></div>
   <div><button data-k="down">브레이크</button><button data-k="nitro" class="nit">니트로</button></div>
 </div>
+<button id="skill" hidden aria-label="스킬 쓰기"><span id="skillTxt"></span><kbd>Q</kbd></button>
 <div id="hitfx"></div>
 <div id="msg"></div>
 <div id="screen"></div>
@@ -181,24 +225,16 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let touchMode = 'ontouchstart' in window || matchMedia('(pointer: coarse)').matches;
+document.body.classList.toggle('touch', touchMode);
 
-/* ---------- data: numbers and names live in data/game.json; effect behaviour stays here (JSON names an effect id + value) ---------- */
+/* ---------- data: numbers and names live in data/game.json ---------- */
 const W = 14; // road width
-const PER_REGION = 5; // stages per region in random mode
 const TYPE_NAME = { race: '경주', obs: '장애물 돌파', boss: '보스전' };
-const RARITY = ['일반', '희귀', '영웅'];
-const EFFECTS = { // the editor offers only these ids
-  spd: (m, v) => m.spd *= 1 + v, acc: (m, v) => m.acc *= 1 + v, grip: (m, v) => m.grip *= 1 + v,
-  nCap: (m, v) => m.nCap *= 1 + v, nRegen: (m, v) => m.nRegen *= 1 + v,
-  maxhp: (m, v) => m.hpAdd += v, heal: (m, v, run) => run.hp += v, healFull: (m, v, run) => run.hp = 1e9, shield: (m, v, run) => run.shield += v,
-  magnet: (m, v) => m.magnet += v, time: (m, v) => m.time += v, armor: (m, v) => m.armor = 1 - (1 - m.armor) * (1 - v), obsDmg: (m, v) => m.obsMul *= 1 - v,
-  ram: m => m.ram = true, spike: m => m.spike = true, nitroFull: m => m.tuned = true,
-};
-const applyFx = (fx, m, run) => { for (const f of fx || []) if (EFFECTS[f.effect]) EFFECTS[f.effect](m, +f.value || 0, run); };
+const TYPE_IC = { race: '🏁', obs: '🚧', boss: '👑' };
+const RAR = ['일반', '희귀', '영웅', '전설'];
+const SKILL = { shield: ['🫧', '방어막'], boost: ['🚀', '슈퍼부스트'], magnet: ['🧲', '자석+수리'] }; // the editor offers only these types
 const DRAFT = new URLSearchParams(location.search).has('draft'); // ?draft=1: play the editor's unpublished draft
-let D, CFG, REGIONS, CARDS, UPS, UP_MAX, ITEM_PRICE, BODY, SKINS, SLOTS, ITEMS, MUSIC, FREE;
-const upCost = lvl => D.upgrades.costBase + lvl * D.upgrades.costStep;
-const upPer = k => UPS.find(u => u.k === k).per;
+let D, CFG, REGIONS, CARS, ECO, GROW, STARS, MUSIC, ALL;
 async function loadData() {
   if (DRAFT) { try { const d = JSON.parse(localStorage.getItem('car-editor-draft')); if (d) return d; } catch (e) { /* fall back to the published file */ } }
   const r = await fetch('data/game.json', { cache: 'no-cache' });
@@ -206,37 +242,57 @@ async function loadData() {
   return r.json();
 }
 function useData(d) {
-  if (!d || !Array.isArray(d.regions) || !d.regions.length || !Array.isArray(d.cards) || d.cards.length < 3 || !Array.isArray(d.skins) || !d.skins.length || !Array.isArray(d.items) || !d.bodies || !d.upgrades || !d.rules || !d.slots) throw new Error('bad data');
-  D = d; CFG = d.rules; REGIONS = d.regions; CARDS = d.cards; UPS = d.upgrades.list; UP_MAX = d.upgrades.max; ITEM_PRICE = d.itemPrice;
-  BODY = d.bodies; SKINS = d.skins; SLOTS = d.slots; ITEMS = d.items; MUSIC = d.music || { tracks: [] };
+  if (!d || !Array.isArray(d.regions) || !d.regions.length || !Array.isArray(d.cars) || !d.cars.length || !d.economy || !d.growth || !d.stars || !d.rules || !d.bodies) throw new Error('bad data');
+  D = d; CFG = d.rules; REGIONS = d.regions; CARS = d.cars; ECO = d.economy; GROW = d.growth; STARS = d.stars; MUSIC = d.music || { tracks: [] };
+  if (!carOf(ECO.startCar)) throw new Error('bad start car');
   for (const k in OBS) if (Number.isFinite(d.damage && d.damage[k])) OBS[k].dmg = d.damage[k];
-  FREE = SKINS.filter(s => s.parts === undefined && s.boss === undefined).map(s => s.id);
+  ALL = []; // every stage in order; stars are saved by id "region-stage"
+  REGIONS.forEach((R, region) => stagesOf(R, region).forEach((s, k) => ALL.push({ ...s, region, k, i: ALL.length, id: region + '-' + k })));
 }
-const itemOf = id => ITEMS.find(i => i.id === id);
-const skinOf = id => SKINS.find(s => s.id === id) || SKINS[0];
+// a region's stage list is fixed: custom list, or 4 race/obs + boss drawn from the region's saved seed
+function stagesOf(R, region) {
+  const seed = Number.isFinite(R.map && R.map.seed) ? R.map.seed : (region + 1) * 7919;
+  if (R.map && R.map.mode === 'custom' && R.map.stages.length) return R.map.stages.map((cfg, k) => ({ type: cfg.type, cfg, seed: seed + k * 101 }));
+  const r = rnd(seed), p = [0, 1, 2, 3].map(() => r() < 0.5 ? 'race' : 'obs');
+  if (p.every(t => t === p[0])) p[1] = p[0] === 'race' ? 'obs' : 'race'; // each region gets both types
+  return [...p, 'boss'].map((type, k) => ({ type, seed: seed + k * 101 }));
+}
+const carOf = id => CARS.find(c => c.id === id);
+// the one place car numbers are computed: base x level growth x star multiplier
+function carStats(car, lv = 1, star = 1) {
+  const m = k => (1 + (GROW.perLevel[k] || 0) * (lv - 1)) * (GROW.starMult[star - 1] || 1), b = car.st;
+  return { spd: b.spd * m('spd'), acc: b.acc * m('acc'), grip: b.grip * m('grip'), hp: Math.round(b.hp * m('hp')), nCap: b.nCap * m('nCap') };
+}
+const upCost = lv => GROW.costBase + GROW.costStep * (lv - 1);
+const skillDesc = s => (s.type === 'shield' ? `다음 충돌 1번을 막아요 (${s.dur}초 동안)` : s.type === 'boost' ? `${s.dur}초 동안 최고 속도 +${Math.round(s.pow * 100)}%` : `${s.dur}초 동안 코인 끌어오기, HP ${s.heal} 회복`) + ` · 다시 쓰기 ${s.cd}초`;
+const starTxt = (n, of = 3) => '★'.repeat(n) + '☆'.repeat(Math.max(0, of - n));
 
 /* ---------- save (localStorage; any broken field falls back to its default) ---------- */
-const KEY = DRAFT ? 'pokju-garage-draft' : 'pokju-garage-v1'; // previews never touch the real save
-const DEF = () => ({ parts: 0, up: { eng: 0, body: 0, tire: 0, nitro: 0 }, best: 0, skin: FREE[0] || SKINS[0].id, skins: [...FREE], items: [], equip: { front: null, engine: null, wheel: null }, boss: REGIONS.map(() => false) });
+const KEY = DRAFT ? 'pokju-garage-draft' : 'pokju-garage-v2'; // previews never touch the real save; v1 saves are ignored
+const DEF = () => ({ coins: ECO.startCoins, cars: [{ id: ECO.startCar, lv: 1, star: 1, shards: 0 }], sel: ECO.startCar, stars: {}, gacha: { total: 0, pity: 0 }, daily: { date: '', streak: 0 }, audio: { vol: 0.7, muted: false } });
 function load() {
   const d = DEF();
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
   if (!s || typeof s !== 'object') return d;
-  const int = (v, max) => Number.isFinite(v) ? clamp(Math.floor(v), 0, max) : 0;
-  d.parts = int(s.parts, 1e7);
-  d.best = int(s.best, 99);
-  if (s.up && typeof s.up === 'object') for (const k in d.up) d.up[k] = int(s.up[k], UP_MAX);
-  if (Array.isArray(s.skins)) d.skins = [...new Set([...FREE, ...s.skins.filter(id => typeof id === 'string')])]; // unknown ids kept: a skin removed in the editor comes back owned
-  if (Array.isArray(s.items)) d.items = [...new Set(s.items.filter(id => typeof id === 'string'))];
-  if (Array.isArray(s.boss)) d.boss = [...Array(Math.max(d.boss.length, s.boss.length))].map((_, i) => s.boss[i] === true);
-  if (s.equip && typeof s.equip === 'object') for (const k in SLOTS) { const it = itemOf(s.equip[k]); d.equip[k] = it && it.slot === k && d.items.includes(it.id) ? it.id : null; }
-  if (typeof s.skin === 'string' && owns(s.skin, d)) d.skin = s.skin;
+  const int = (v, min, max, def) => Number.isFinite(v) ? clamp(Math.floor(v), min, max) : def;
+  d.coins = int(s.coins, 0, 1e9, d.coins);
+  if (Array.isArray(s.cars)) {
+    const seen = new Set(), cars = s.cars.filter(c => c && carOf(c.id) && !seen.has(c.id) && seen.add(c.id))
+      .map(c => ({ id: c.id, lv: int(c.lv, 1, GROW.maxLevel, 1), star: int(c.star, 1, 5, 1), shards: int(c.shards, 0, 1e6, 0) }));
+    if (cars.length) d.cars = cars;
+  }
+  d.sel = d.cars.some(c => c.id === s.sel) ? s.sel : d.cars[0].id;
+  if (s.stars && typeof s.stars === 'object') for (const k in s.stars) if (/^\d+-\d+$/.test(k) && [1, 2, 3].includes(s.stars[k])) d.stars[k] = s.stars[k];
+  if (s.gacha && typeof s.gacha === 'object') { d.gacha.total = int(s.gacha.total, 0, 1e9, 0); d.gacha.pity = int(s.gacha.pity, 0, 1e6, 0); }
+  if (s.daily && typeof s.daily.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(s.daily.date)) { d.daily.date = s.daily.date; d.daily.streak = int(s.daily.streak, 0, 1e5, 0); }
+  if (s.audio && typeof s.audio === 'object') { if (Number.isFinite(s.audio.vol)) d.audio.vol = clamp(s.audio.vol, 0, 1); if (typeof s.audio.muted === 'boolean') d.audio.muted = s.audio.muted; }
   return d;
 }
-function owns(id, d = S) { const k = skinOf(id); return k.id === id && (d.skins.includes(id) || (k.boss !== undefined && d.boss[k.boss])); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked: keep playing */ } }
 let S;
+const mine = (id = S.sel) => S.cars.find(c => c.id === id);
+const unlocked = i => i === 0 || !!S.stars[ALL[i - 1].id];
 
 /* ---------- three.js ---------- */
 const canvas = $('#c');
@@ -298,8 +354,8 @@ const roadTexOf = c => roadTex[c] || (roadTex[c] = (() => { const t = canvasTex(
 const checkTex = canvasTex(64, 16, (g) => { for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) { g.fillStyle = (x + y) % 2 ? '#1b1f3b' : '#fff'; g.fillRect(x * 4, y * 4, 4, 4); } });
 checkTex.magFilter = THREE.NearestFilter;
 
-/* car model: front faces -z */
-function makeCar(skin, equip = {}) {
+/* car model: front faces -z; skin = { body, c, a } (a car from data/game.json works as-is) */
+function makeCar(skin) {
   const g = new THREE.Group(), C = mat(skin.c), A = mat(skin.a), D = mat(0x1b1f3b), G = mat(0xbfe9ff);
   const add = (m, sx, sy, sz, x, y, z, geo = BOX) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); g.add(o); return o; };
   let wr = 0.45, wx = 1.0, wz = 1.3, ww = 0.42;
@@ -320,9 +376,7 @@ function makeCar(skin, equip = {}) {
   const front = skin.body === 'truck' ? -2.21 : skin.body === 'buggy' ? -1.71 : -2.01;
   add(mat(0xfff3b0), 0.45, 0.2, 0.05, -0.6, 0.85, front); add(mat(0xfff3b0), 0.45, 0.2, 0.05, 0.6, 0.85, front);
   add(mat(0xff3030), 0.45, 0.18, 0.05, -0.6, 0.85, -front); add(mat(0xff3030), 0.45, 0.18, 0.05, 0.6, 0.85, -front);
-  if (equip.front) add(mat(equip.front === 'steel' ? 0xa8b2c6 : 0x6b4a3a), 2.3, 0.45, 0.45, 0, 0.55, front - 0.22);
-  if (equip.engine) { const m = mat(equip.engine === 'turbo' ? 0x7b5cff : 0x9aa3b5); add(m, 0.22, 0.22, 0.6, -0.5, 0.55, -front + 0.15); add(m, 0.22, 0.22, 0.6, 0.5, 0.55, -front + 0.15); }
-  const tyre = mat(0x23263a), hub = mat(equip.wheel === 'magwheel' ? 0xff5a4e : equip.wheel === 'spike' ? 0x9ad8ff : 0xd9dde8);
+  const tyre = mat(0x23263a), hub = mat(0xd9dde8);
   g.userData.wheels = [];
   for (const sx of [-wx, wx]) for (const sz of [-wz, wz]) {
     const w = add(tyre, ww, wr, wr, sx, wr, sz, WHEEL);
@@ -390,45 +444,22 @@ function buildWorld(region, seed, L, cfg) {
 }
 
 /* ---------- game state ---------- */
-const G = { state: 'boot', run: null, stage: null, paused: false, cam: 'orbit', tab: 'up', t: 0, preview: null };
+const G = { state: 'boot', stage: null, paused: false, cam: 'orbit', t: 0, preview: null, region: 0, gift: 0, pulls: null };
 let shake = 0;
 const K = { left: false, right: false, up: false, down: false, nitro: false };
 const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'nitro' };
 
-function stats() {
-  const b = BODY[skinOf(S.skin).body], m = { ...G.run.m };
-  for (const k in S.equip) { const it = itemOf(S.equip[k]); if (it) applyFx(it.fx, m, { hp: 0, shield: 0 }); } // items change stats only
-  return {
-    top: 34 * (1 + upPer('eng') * S.up.eng) * b.spd * m.spd, acc: 13 * m.acc,
-    grip: (1 + upPer('tire') * S.up.tire) * b.grip * m.grip, maxHp: CFG.startHp + upPer('body') * S.up.body + b.hp + m.hpAdd,
-    nCap: 100 * (1 + upPer('nitro') * S.up.nitro) * m.nCap, nRegen: m.nRegen,
-    magnet: m.magnet, armor: m.armor, obsMul: m.obsMul, ram: !!m.ram, spike: !!m.spike, tuned: !!m.tuned, time: m.time,
-  };
-}
+function stats() { const o = mine(), c = carStats(carOf(o.id), o.lv, o.star); return { top: c.spd / 4, acc: c.acc, grip: c.grip, maxHp: c.hp, nCap: c.nCap }; }
 
-function startRun(seed = (Math.random() * 1e9) | 0) {
-  const r = rnd(seed), plan = [];
-  REGIONS.forEach((R, region) => {
-    if (R.map && R.map.mode === 'custom' && R.map.stages.length) return R.map.stages.forEach((cfg, k) => plan.push({ type: cfg.type, region, k, cfg }));
-    const p = [0, 1, 2, 3].map(() => r() < 0.5 ? 'race' : 'obs');
-    if (p.every(t => t === p[0])) p[1] = p[0] === 'race' ? 'obs' : 'race'; // each region gets both types
-    [...p, 'boss'].forEach((type, k) => plan.push({ type, region, k }));
-  });
-  G.run = { seed, rng: r, plan, idx: 0, cleared: 0, parts: 0, shield: 0, hp: 0, m: { spd: 1, acc: 1, grip: 1, hpAdd: 0, nCap: 1, nRegen: 1, magnet: 0, armor: 0, time: 0, obsMul: 1 } };
-  G.run.hp = stats().maxHp;
-  toIntro();
-}
-
-function prepareStage() {
-  const run = G.run, i = run.idx, { type, region, k, cfg } = run.plan[i], seed = run.seed + i * 7919;
+function prepareStage(i) {
+  const { type, region, k, cfg, seed } = ALL[i];
   const L = cfg ? cfg.len : CFG.len[type];
   buildWorld(region, seed, L, cfg);
-  const st = { type, region, k, L, i, rng: rnd(seed + 1), racers: [], obs: [], picks: [], count: 3, lastN: 0, got: 0, stats: stats(), time: 0 };
+  const X = stats(), car = carOf(S.sel);
+  const st = { type, region, k, L, i, rng: rnd(seed + 1), racers: [], obs: [], picks: [], count: 3, lastN: 0, got: 0, stats: X, time: 0, time0: 0, hp: X.maxHp, skill: car.skill, sk: { cd: 0, t: 0, shield: 0 }, top: 0 };
   G.stage = st;
-  const sk = skinOf(S.skin), P = { s: 0, x: 0, v: 0, lat: 0, n: 0, nOn: false, inv: 0, slip: 0, slipDir: 1, mesh: makeCar(sk, S.equip) };
-  P.n = st.stats.tuned ? st.stats.nCap : st.stats.nCap * 0.5;
+  const P = { s: 0, x: 0, v: 0, lat: 0, n: X.nCap * 0.5, nOn: false, inv: 0, slip: 0, slipDir: 1, mesh: makeCar(car) };
   st.P = P; world.add(P.mesh);
-  run.hp = Math.min(run.hp, st.stats.maxHp);
   const civ = [0x7b5cff, 0x3ddc97, 0xffd23f, 0x2f9bff, 0xff8a3d, 0xe85d9a, 0x9aa3b5], bodies = ['sports', 'buggy', 'truck'];
   const addRacer = (s, x, top, skin, boss) => { const mesh = makeCar(skin); if (boss) mesh.scale.setScalar(1.25); world.add(mesh); st.racers.push({ s, x, lane: x, v: 0, top, mesh, boss, t: 1 + st.rng() * 2, trick: 3, w: boss ? 2.6 : 2.1 }); };
   if (type === 'race') {
@@ -438,7 +469,7 @@ function prepareStage() {
     const B = REGIONS[region].boss;
     addRacer(6, 3.5, 37 + region * 1.5, { body: B.body, c: B.c, a: B.a }, true);
   } else {
-    st.time = Math.round(L / 24 + CFG.timeBase - i * 0.3 + st.stats.time + (cfg ? +cfg.time || 0 : 0));
+    st.time = st.time0 = Math.max(10, Math.round(L / 24 + CFG.timeBase - i * 0.3 + (cfg ? +cfg.time || 0 : 0)));
     const kinds = cfg ? Object.entries(cfg.w || {}).filter(([, w]) => w > 0) : ['cone', 'barrel', 'pothole', 'rock', 'car', REGIONS[region].hazard].map(t => [t, 1]);
     const tw = kinds.reduce((a, [, w]) => a + w, 0);
     for (let s = 90; tw && s < L - 50; s += Math.max(8, 24 + st.rng() * 18 - region * 2)) {
@@ -487,7 +518,8 @@ function followCam(dt) {
   if (shake > 0 && !reduceMotion) { camera.position.x += (Math.random() - 0.5) * shake * 1.4; camera.position.y += (Math.random() - 0.5) * shake; }
   shake = Math.max(0, shake - dt);
   camera.lookAt(camLook);
-  const want = baseFov + (G.stage.P.nOn && !reduceMotion ? 10 : 0);
+  const st = G.stage, fast = st.P.nOn || (st.sk.t > 0 && st.skill.type === 'boost');
+  const want = baseFov + (fast && !reduceMotion ? 10 : 0);
   if (Math.abs(camera.fov - want) > 0.05) { camera.fov += (want - camera.fov) * Math.min(1, dt * 5); camera.updateProjectionMatrix(); }
 }
 function orbitCam(dt) {
@@ -496,37 +528,38 @@ function orbitCam(dt) {
   camera.position.set(c.x + Math.sin(a) * rad, portrait ? 3.6 : 3, c.z + Math.cos(a) * rad);
   camera.lookAt(c.x, 0.9, c.z);
 }
-// garage: shift the projection so the car sits beside (landscape) or above (portrait) the panel
+// garage / gacha result: shift the projection so the car sits beside (landscape) or above (portrait) the panel
 function setViewOffset() {
   const w = innerWidth, h = innerHeight;
-  if (G.state === 'garage') { if (w >= h && w >= 700) camera.setViewOffset(w, h, 210, 0, w, h); else camera.setViewOffset(w, h, 0, h * 0.27, w, h); }
+  if (G.state === 'garage' || G.state === 'pull') { if (w >= h && w >= 700) camera.setViewOffset(w, h, w * 0.27, 0, w, h); else camera.setViewOffset(w, h, 0, h * 0.27, w, h); }
   else if (G.state === 'title') camera.setViewOffset(w, h, 0, -h * (w > h ? 0.32 : 0.12), w, h);
   else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
-function showroom() {
+function showroom(id = S.sel) {
   G.cam = 'orbit';
   if (!world || G.stage) { buildWorld(0, 7, 300); G.stage = null; G.preview = null; } // leave the last stage's world behind
   if (G.preview) world.remove(G.preview);
-  G.preview = makeCar(skinOf(S.skin), S.equip); placeAt(G.preview, 20, 0); G.preview.rotation.y = 0.4; world.add(G.preview);
+  G.preview = makeCar(carOf(id) || CARS[0]); placeAt(G.preview, 20, 0); G.preview.rotation.y = 0.4; world.add(G.preview);
 }
 
 /* ---------- update ---------- */
 function update(dt) {
-  const st = G.stage, P = st.P, X = st.stats, run = G.run;
+  const st = G.stage, P = st.P, X = st.stats, sk = st.sk, sd = st.skill;
   if (st.count > 0) {
     st.count -= dt;
     const n = Math.ceil(st.count);
     if (n !== st.lastN) { st.lastN = n; msg(n > 0 ? String(n) : '출발!'); }
   }
   const live = st.count <= 0;
-  if (live && st.type === 'obs') { st.time -= dt; if (st.time <= 0) { st.time = 0; return runOver(false, '시간이 다 됐어요.'); } }
+  if (live) { sk.cd = Math.max(0, sk.cd - dt); sk.t = Math.max(0, sk.t - dt); if (sk.t <= 0) sk.shield = 0; }
+  if (live && st.type === 'obs') { st.time -= dt; if (st.time <= 0) { st.time = 0; return finish(false, 0, '시간이 다 됐어요.'); } }
   if (live) {
     const gas = K.up || touchMode, steer = (K.right ? 1 : 0) - (K.left ? 1 : 0);
     P.nOn = K.nitro && P.n > 1;
-    P.n = P.nOn ? Math.max(0, P.n - 35 * dt) : Math.min(X.nCap, P.n + 8 * X.nRegen * dt);
+    P.n = P.nOn ? Math.max(0, P.n - 35 * dt) : Math.min(X.nCap, P.n + 8 * dt);
     const off = Math.abs(P.x) > W / 2 - 0.8;
-    const top = X.top * (P.nOn ? 1.45 : 1) * (off ? (X.spike ? 0.75 : 0.5) : 1);
+    const top = st.top = X.top * (sk.t > 0 && sd.type === 'boost' ? 1 + sd.pow : 1) * (P.nOn ? 1.45 : 1) * (off ? 0.5 : 1);
     if (K.down) P.v -= 40 * dt;
     else if (gas) P.v += (P.v < top ? X.acc * (P.nOn ? 1.8 : 1) * (1 - 0.5 * P.v / top) : -(P.v - top) * 2) * dt;
     else P.v -= 8 * dt;
@@ -556,7 +589,7 @@ function update(dt) {
     if (live && Math.abs(ds) < 4 && Math.abs(dx) < r.w) {
       const push = Math.sign(dx) || 1; P.x -= push * 0.5; r.x += push * 0.5; r.lane = r.x;
       if (ds > 0) P.v *= 0.92; else r.v *= 0.92;
-      if (!X.ram) hit(4, 0.95, 'car');
+      hit(4, 0.95);
     }
   }
   for (const o of st.obs) {
@@ -567,72 +600,82 @@ function update(dt) {
     if (o.type === 'car' && d < 170) { o.s -= o.v * dt; placeAt(o.mesh, o.s, o.x, Math.PI); spin(o.mesh, o.v * dt); }
     if (Math.abs(o.s - P.s) < o.len + 2 && Math.abs(o.x - P.x) < o.w + 0.9) {
       if (o.type === 'rock' && o.y > 2) continue;
-      if (o.type === 'ice' || o.type === 'oil') { if (!X.spike && P.slip <= 0) { P.slip = 1.1; P.slipDir = st.rng() < 0.5 ? -1 : 1; msg('미끄러져요!', true); } continue; }
-      hit(o.dmg, 0.55, 'obs');
+      if (o.type === 'ice' || o.type === 'oil') { if (P.slip <= 0) { P.slip = 1.1; P.slipDir = st.rng() < 0.5 ? -1 : 1; msg('미끄러져요!', true); } continue; }
+      hit(o.dmg, 0.55);
       if (o.type !== 'pothole') { o.alive = false; o.mesh.visible = false; }
     }
   }
-  const rad = 1.6 + X.magnet;
+  const rad = 1.6 + (sk.t > 0 && sd.type === 'magnet' ? sd.pow : 0);
   for (const p of st.picks) {
     if (!p.alive) continue;
     const d = p.s - P.s; p.mesh.visible = d > -10 && d < 200; p.mesh.rotation.y += dt * 3;
-    if (Math.abs(d) < rad && Math.abs(p.x - P.x) < rad) { p.alive = false; p.mesh.visible = false; run.parts++; st.got++; }
+    if (Math.abs(d) < rad && Math.abs(p.x - P.x) < rad) { p.alive = false; p.mesh.visible = false; st.got++; }
   }
-  if (G.state !== 'play') return; // a hit may have ended the run
+  if (G.state !== 'play') return; // a hit may have ended the stage
   if (P.s >= st.L) {
-    if (st.type === 'obs') return stageClear(0);
-    const place = 1 + st.racers.filter(r => r.s > P.s).length, need = st.type === 'boss' ? 1 : 3;
-    return place <= need ? stageClear(place) : runOver(false, st.type === 'boss' ? `${REGIONS[st.region].boss.name}보다 늦게 들어왔어요.` : `${place}등으로 들어왔어요. 3등 안에 들어야 해요.`);
+    if (st.type === 'obs') return finish(true, 0);
+    const place = 1 + st.racers.filter(r => r.s > P.s).length, need = st.type === 'boss' ? 1 : STARS.race1;
+    return place <= need ? finish(true, place) : finish(false, place, st.type === 'boss' ? `${REGIONS[st.region].boss.name}보다 늦게 들어왔어요.` : `${place}등으로 들어왔어요. ${STARS.race1}등 안에 들어야 해요.`);
   }
   hud();
 }
 function spin(car, dist) { for (const w of car.userData.wheels) w.rotation.x -= dist / 0.5; }
-function hit(dmg, slow, kind) {
-  const st = G.stage, P = st.P, run = G.run;
+function hit(dmg, slow) {
+  const st = G.stage, P = st.P;
   if (P.inv > 0) return;
   P.inv = 0.9;
-  if (run.shield > 0) { run.shield--; msg('방어막!', true); return; }
-  run.hp = Math.max(0, run.hp - dmg * (1 - st.stats.armor) * (kind === 'obs' ? st.stats.obsMul : 1));
+  if (st.sk.shield) { st.sk.shield = 0; st.sk.t = 0; msg('방어막!', true); return; }
+  st.hp = Math.max(0, st.hp - dmg);
   P.v *= slow; shake = 0.4;
   const fx = $('#hitfx'); fx.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => fx.classList.remove('on')));
-  if (run.hp <= 0) runOver(false, '차가 부서졌어요.');
+  if (st.hp <= 0) finish(false, 0, '차가 부서졌어요.');
+}
+function useSkill() {
+  const st = G.stage;
+  if (G.state !== 'play' || G.paused || !st || st.count > 0 || st.sk.cd > 0) return;
+  const s = st.skill; st.sk.cd = s.cd; st.sk.t = s.dur;
+  if (s.type === 'shield') st.sk.shield = 1;
+  if (s.type === 'magnet') st.hp = Math.min(st.stats.maxHp, st.hp + (s.heal || 0));
+  msg(SKILL[s.type].join(' ') + '!', true);
 }
 
 /* ---------- HUD ---------- */
 const hudCache = {};
 const setTxt = (id, v) => { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } };
 function hud() {
-  const st = G.stage, P = st.P, run = G.run;
-  $('#hpf').style.transform = `scaleX(${run.hp / st.stats.maxHp})`;
+  const st = G.stage, P = st.P, sk = st.sk, [ic, nm] = SKILL[st.skill.type];
+  $('#hpf').style.transform = `scaleX(${st.hp / st.stats.maxHp})`;
   $('#nif').style.transform = `scaleX(${P.n / st.stats.nCap})`;
-  setTxt('#hpt', `HP ${Math.ceil(run.hp)}${run.shield ? ' 🫧' + run.shield : ''}`);
+  setTxt('#hpt', `HP ${Math.ceil(st.hp)}${sk.shield ? ' 🫧' : ''}`);
   setTxt('#stg', `${st.region + 1}-${st.k + 1} ${TYPE_NAME[st.type]}`);
-  setTxt('#spd', `${Math.round(P.v * 4)} km/h  ⚙ ${run.parts}`);
+  setTxt('#spd', `${Math.round(P.v * 4)} km/h  🪙 ${st.got}`);
+  setTxt('#skillTxt', `${ic} ${sk.t > 0 ? `${nm} ${Math.ceil(sk.t)}초` : sk.cd > 0 ? `${Math.ceil(sk.cd)}초 뒤` : nm}`);
+  $('#skill').className = sk.t > 0 ? 'act' : sk.cd > 0 ? 'cool' : '';
   if (st.type === 'obs') { const t = Math.ceil(st.time); setTxt('#goal', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`); $('#goal').classList.toggle('warn', st.time < 10); }
-  else { const place = 1 + st.racers.filter(r => r.s > P.s).length; setTxt('#goal', `${place}/${st.racers.length + 1}등`); $('#goal').classList.toggle('warn', place > (st.type === 'boss' ? 1 : 3)); }
+  else { const place = 1 + st.racers.filter(r => r.s > P.s).length; setTxt('#goal', `${place}/${st.racers.length + 1}등`); $('#goal').classList.toggle('warn', place > (st.type === 'boss' ? 1 : STARS.race1)); }
 }
 let msgT = 0;
 function msg(text, small) { const m = $('#msg'); m.textContent = text; m.className = ''; void m.offsetWidth; m.className = 'go' + (small ? ' small' : ''); clearTimeout(msgT); msgT = setTimeout(() => m.className = '', 950); }
 
 /* ---------- screens ---------- */
 const scr = $('#screen');
-function show(html) { scr.innerHTML = html; scr.classList.toggle('on', !!html); scr.scrollTop = 0; const f = scr.querySelector('[autofocus]'); if (f) f.focus({ preventScroll: true }); }
+function show(html, look = '') { scr.innerHTML = html; scr.className = html ? 'on ' + look : ''; scr.scrollTop = 0; const f = scr.querySelector('[autofocus]'); if (f) f.focus({ preventScroll: true }); }
 function setState(s) {
   G.state = s; G.paused = false;
-  $('#hud').hidden = !(s === 'play');
+  $('#hud').hidden = $('#skill').hidden = !(s === 'play');
   $('#touch').hidden = !(s === 'play' && touchMode);
   setViewOffset();
   music(trackFor(s));
 }
 
 /* ---------- music: looping mp3 per screen, starts after the first tap (autoplay rules) ---------- */
-const AKEY = 'pokju-audio-v1';
-const A = (() => { const d = { vol: 0.7, muted: false }; try { const s = JSON.parse(localStorage.getItem(AKEY)); if (s && Number.isFinite(s.vol)) d.vol = clamp(s.vol, 0, 1); if (s && typeof s.muted === 'boolean') d.muted = s.muted; } catch (e) { /* defaults */ } return d; })();
-let bgm = null, bgmSrc = '', bgmWant = '', unlocked = false;
+let A = { vol: 0.7, muted: false }; // replaced by the saved setting once the save is loaded
+let bgm = null, bgmSrc = '', bgmWant = '', unlockedAudio = false;
 const bgmVol = () => A.muted ? 0 : A.vol;
 function trackFor(s) {
-  if (s === 'title' || s === 'garage') return MUSIC[s];
-  if (s === 'over') return MUSIC.result;
+  if (s === 'title') return MUSIC.title;
+  if (s === 'result') return MUSIC.result;
+  if (s !== 'intro' && s !== 'play') return MUSIC.garage;
   const st = G.stage, m = st && REGIONS[st.region].music;
   return m ? (st.type === 'boss' ? m.boss : m.normal) : '';
 }
@@ -642,102 +685,172 @@ function draftAudio(file) { return new Promise(ok => { try { const q = indexedDB
 async function audioUrl(file) { if (DRAFT) { const b = await draftAudio(file); if (b) return URL.createObjectURL(b); } return file; }
 function music(src) {
   bgmWant = src || '';
-  if (!unlocked || bgmWant === bgmSrc) return;
+  if (!unlockedAudio || bgmWant === bgmSrc) return;
   const old = bgm; bgmSrc = bgmWant; bgm = null;
   if (old) fadeTo(old, 0, () => old.pause());
   if (!bgmSrc) return;
   const el = bgm = new Audio(); el.loop = true; el.volume = 0;
   audioUrl(bgmSrc).then(u => { if (bgm !== el) return; el.src = u; el.play().then(() => fadeTo(el, bgmVol())).catch(() => {}); });
 }
-function setVol() { try { localStorage.setItem(AKEY, JSON.stringify(A)); } catch (e) { /* not saved */ } if (bgm) { clearInterval(bgm._f); bgm.volume = bgmVol(); } }
-function unlockAudio() { if (unlocked) return; unlocked = true; music(bgmWant); }
+function setVol() { save(); if (bgm) { clearInterval(bgm._f); bgm.volume = bgmVol(); } }
+function unlockAudio() { if (unlockedAudio) return; unlockedAudio = true; music(bgmWant); }
 addEventListener('pointerdown', unlockAudio); addEventListener('keydown', unlockAudio);
 const volUI = () => MUSIC.tracks && MUSIC.tracks.length ? `<div class="vol chiptext"><button class="btn sm ghost" data-act="mute" aria-label="소리 켜기/끄기">${A.muted ? '🔇' : '🔊'}</button><input type="range" min="0" max="1" step="0.05" value="${A.vol}" aria-label="음량"></div>` : '';
+const coinChip = () => `<div class="chip">🪙 ${S.coins}</div>`;
+const back = (act, label) => `<button class="btn sm ghost" data-act="${act}">${label}</button>`;
+
+/* daily reward: device date, once per day; a streak grows the amount up to a cap */
+const day = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+function daily() {
+  const today = day();
+  if (today <= S.daily.date) return 0; // same day (or the clock went backwards)
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  S.daily.streak = S.daily.date === day(y) ? S.daily.streak + 1 : 1; S.daily.date = today;
+  const n = Math.min(ECO.dailyMax, ECO.dailyBase + ECO.dailyStep * (S.daily.streak - 1));
+  S.coins += n; save(); return n;
+}
+
 function toTitle() {
   setState('title'); showroom();
   show(`<div class="center"><h1 class="logo"><span>폭주</span><span>차고</span></h1>
     <p class="tag">${D.title.tag}</p>${volUI()}
-    <button class="btn big" data-act="garage" autofocus>차고로 가기</button>
-    <p class="muted chiptext">${S.best ? `최고 기록: ${S.best}구간 통과` : '첫 주행을 시작해 보세요'}</p></div>`);
+    <button class="btn big" data-act="menu" autofocus>시작하기</button></div>`);
 }
-function toGarage(tab = G.tab) {
-  G.tab = tab; setState('garage'); showroom();
-  const tabs = [['up', '강화'], ['skin', '스킨'], ['equip', '장착']].map(([k, n]) => `<button class="tab" role="tab" aria-selected="${k === tab}" data-act="tab" data-v="${k}">${n}</button>`).join('');
-  let body = '';
-  if (tab === 'up') body = UPS.map(u => { const lv = S.up[u.k], c = upCost(lv); return `<div class="row"><div><h3>${u.nm}</h3><p>${u.ds} (레벨당)</p><div class="pips">${[...Array(UP_MAX)].map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div></div>
-      ${lv >= UP_MAX ? '<button class="btn sm ghost" disabled>최대</button>' : `<button class="btn sm" data-act="up" data-v="${u.k}" ${S.parts < c ? 'disabled' : ''}>⚙ ${c}</button>`}</div>`; }).join('');
-  else if (tab === 'skin') body = `<div class="tiles">${SKINS.map(k => { const own = owns(k.id), lock = k.boss !== undefined ? `${REGIONS[k.boss].name} 보스를 이기면 열려요` : `⚙ ${k.parts}로 열기`;
-      return `<button class="tile ${own ? '' : 'locked'}" data-act="skin" data-v="${k.id}" aria-pressed="${S.skin === k.id}" ${!own && (k.boss !== undefined || S.parts < k.parts) ? 'disabled' : ''}>
-        <span class="sw" style="background:${k.c}"></span>${k.nm}<small>${BODY[k.body].nm}, ${BODY[k.body].ds}</small>${own ? '' : `<small>${lock}</small>`}</button>`; }).join('')}</div>`;
-  else body = Object.entries(SLOTS).map(([slot, sn]) => `<p class="slot">${sn}</p>` + ITEMS.filter(i => i.slot === slot).map(it => { const own = S.items.includes(it.id), on = S.equip[slot] === it.id;
-      return `<div class="row"><div><h3>${it.ic} ${it.nm}</h3><p>${it.ds}</p></div>${own ? `<button class="btn sm ${on ? 'ghost' : ''}" data-act="equip" data-v="${it.id}">${on ? '해제' : '장착'}</button>` : `<button class="btn sm" data-act="buy" data-v="${it.id}" ${S.parts < ITEM_PRICE ? 'disabled' : ''}>⚙ ${ITEM_PRICE}</button>`}</div>`; }).join('')).join('') + '<p class="muted">보스와 구간에서 드물게 떨어지기도 해요.</p>';
-  show(`<div class="garage"><div class="gbar"><button class="btn sm ghost" data-act="title">처음으로</button><div class="chip">⚙ ${S.parts} 부품</div></div>
-    <section class="sheet panel"><nav class="tabs" role="tablist">${tabs}</nav><div class="tabbody">${body}</div>
-    <button class="btn big go" data-act="start">주행 시작</button></section></div>`);
+function toMenu() {
+  const got = daily() || G.gift; G.gift = 0;
+  setState('menu'); showroom();
+  const o = mine(), c = carOf(o.id), done = ALL.filter(s => S.stars[s.id]).length;
+  show(`<div class="wrap"><div class="gbar"><h2>폭주 차고</h2>${coinChip()}</div>
+    <div class="mlay"><div class="mycar panel"><p class="muted">지금 타는 차</p><h3>${c.nm}</h3><div class="row2"><span class="rar r${c.rar}">${RAR[c.rar]}</span><b>${starTxt(o.star, 5)}</b><b>Lv.${o.lv}</b></div>
+      <p class="sk">${SKILL[c.skill.type].join(' ')}</p><p class="muted">깬 구간 ${done} / ${ALL.length}</p>
+      ${got ? `<div class="gift" role="status">🎁 매일 보상 +${got} 코인 (연속 ${S.daily.streak}일째)</div>` : ''}${volUI()}</div>
+    <div class="mgrid"><button class="btn mbtn b1" data-act="map" autofocus>🏁 출발<small>구간 고르기</small></button><button class="btn mbtn b2" data-act="garage">🔧 차고<small>차 고르기·레벨업</small></button>
+      <button class="btn mbtn b3" data-act="gacha">🎰 뽑기<small>코인으로 새 차</small></button><button class="btn mbtn b4" data-act="dex">📖 도감<small>모은 차 보기</small></button></div></div></div>`, 'dark');
 }
-function toIntro() {
-  prepareStage(); setState('intro');
-  const st = G.stage, R = REGIONS[st.region], B = R.boss;
-  const goal = st.type === 'race' ? '6대 중 3등 안에 결승선을 통과하세요.'
+function toMap(region = G.region) {
+  G.region = region; setState('map');
+  const first = ALL.findIndex(s => s.region === region), list = ALL.filter(s => s.region === region);
+  const tabs = REGIONS.map((R, r) => { const f = ALL.findIndex(s => s.region === r); return `<button class="tab" role="tab" aria-selected="${r === region}" data-act="region" data-v="${r}" ${f < 0 || !unlocked(f) ? 'disabled' : ''}>${f >= 0 && unlocked(f) ? '' : '🔒 '}${R.name}</button>`; }).join('');
+  const sum = list.reduce((a, s) => a + (S.stars[s.id] || 0), 0);
+  const nodes = list.map(s => { const n = S.stars[s.id] || 0, open = unlocked(s.i);
+    return `<button class="node ${s.type === 'boss' ? 'boss' : ''} ${open && !n ? 'next' : ''}" data-act="intro" data-v="${s.i}" ${open ? '' : 'disabled'} aria-label="${region + 1}-${s.k + 1} ${TYPE_NAME[s.type]} ${open ? `별 ${n}개` : '잠김'}"><b>${region + 1}-${s.k + 1}</b><span>${TYPE_IC[s.type]} ${TYPE_NAME[s.type]}</span><span class="st">${open ? starTxt(n) : '🔒'}</span></button>`; }).join('');
+  show(`<div class="wrap"><div class="gbar">${back('menu', '◀ 메뉴')}<h2>구간 고르기</h2>${coinChip()}</div>
+    <nav class="tabs" role="tablist">${tabs}</nav>
+    <p class="lite">${REGIONS[region].name} · 별 ${sum} / ${list.length * 3} · 앞 구간을 깨면 다음 구간이 열려요</p>
+    <div class="road">${first < 0 ? '' : nodes}</div></div>`, 'dark');
+}
+function toGarage() {
+  setState('garage'); showroom();
+  const o = mine(), c = carOf(o.id), X = carStats(c, o.lv, o.star), max = o.lv >= GROW.maxLevel, cost = upCost(o.lv), need = GROW.shardsToStar[o.star - 1];
+  const tiles = S.cars.map(m => { const k = carOf(m.id); return `<button class="tile" data-act="sel" data-v="${k.id}" aria-pressed="${m.id === S.sel}"><span class="sw" style="background:${k.c};border-color:${k.a}"></span>${k.nm}<small>${RAR[k.rar]} · Lv.${m.lv} · ★${m.star}</small></button>`; }).join('');
+  show(`<div class="garage"><div class="gbar">${back('menu', '◀ 메뉴')}${coinChip()}</div>
+    <section class="sheet panel"><div class="tabbody">
+      <div class="row2" style="justify-content:flex-start"><h3 style="margin:0;font-size:22px">${c.nm}</h3><span class="rar r${c.rar}">${RAR[c.rar]}</span><b>${starTxt(o.star, 5)}</b><b>Lv.${o.lv} / ${GROW.maxLevel}</b></div>
+      <div class="cstats"><div>속도<b>${Math.round(X.spd)}</b></div><div>가속<b>${X.acc.toFixed(1)}</b></div><div>핸들링<b>${Math.round(X.grip * 100)}</b></div><div>내구도<b>${X.hp}</b></div><div>니트로<b>${Math.round(X.nCap)}</b></div></div>
+      <p class="sk">스킬 ${SKILL[c.skill.type].join(' ')}: ${skillDesc(c.skill)}</p>
+      <p class="muted">${o.star >= 5 ? '★5 최고 돌파' : `조각 ${o.shards} / ${need} · 같은 차를 또 뽑으면 조각이 모여 ★이 올라가요`}</p>
+      ${max ? '<button class="btn" disabled>최고 레벨</button>' : `<button class="btn" data-act="up" ${S.coins < cost ? 'disabled' : ''}>레벨업 🪙 ${cost}</button>`}
+      <p class="muted">내 차 ${S.cars.length}대 · 눌러서 탈 차를 골라요</p><div class="tiles">${tiles}</div></div>
+      <button class="btn big" data-act="map">🏁 출발</button></section></div>`, 'thin');
+}
+function toGacha() {
+  setState('gacha'); showroom();
+  const left = ECO.pity - S.gacha.pity, rates = ECO.rates.map((v, r) => `${RAR[r]} ${v}%`).join(' · ');
+  show(`<div class="wrap"><div class="gbar">${back('menu', '◀ 메뉴')}<h2>뽑기</h2>${coinChip()}</div>
+    <div class="gpanel panel"><h2>🎰 새 차 뽑기</h2><p class="pity">영웅 이상 확정까지 ${left}번</p>
+      <div class="row2"><button class="btn big" data-act="pull" data-v="1" ${S.coins < ECO.gachaOne ? 'disabled' : ''} autofocus>1번 뽑기 🪙 ${ECO.gachaOne}</button>
+      <button class="btn big" data-act="pull" data-v="10" ${S.coins < ECO.gachaTen ? 'disabled' : ''}>10번 뽑기 🪙 ${ECO.gachaTen}</button></div>
+      <p class="muted">확률: ${rates}<br>${ECO.pity}번 안에 영웅 이상이 꼭 나와요. 같은 차가 나오면 조각을 얻어요.<br>코인은 구간을 깨고 매일 접속해서만 얻어요.</p></div></div>`, 'dark');
+}
+// one draw: weighted rarity (pity forces hero+), then a random car of that rarity; duplicates become shards
+function pullOne() {
+  const has = r => CARS.some(c => c.rar === r), pityHit = S.gacha.pity >= ECO.pity - 1 && (has(2) || has(3));
+  let w = ECO.rates.map((v, r) => has(r) && (!pityHit || r >= 2) ? Math.max(0, +v || 0) : 0);
+  if (!w.some(v => v > 0)) w = w.map((_, r) => has(r) && (!pityHit || r >= 2) ? 1 : 0);
+  let u = Math.random() * w.reduce((a, b) => a + b, 0), rar = w.findIndex(v => (u -= v) < 0);
+  if (rar < 0) rar = w.reduce((a, v, i) => v > 0 ? i : a, 0);
+  const pool = CARS.filter(c => c.rar === rar), car = pool[Math.floor(Math.random() * pool.length)];
+  S.gacha.total++; S.gacha.pity = rar >= 2 ? 0 : S.gacha.pity + 1;
+  const own = mine(car.id), res = { id: car.id, rar, isNew: !own, shard: 0, up: 0 };
+  if (!own) S.cars.push({ id: car.id, lv: 1, star: 1, shards: 0 });
+  else {
+    own.shards += GROW.shardsPerDup; res.shard = GROW.shardsPerDup;
+    while (own.star < 5 && own.shards >= GROW.shardsToStar[own.star - 1]) { own.shards -= GROW.shardsToStar[own.star - 1]; own.star++; res.up++; }
+  }
+  return res;
+}
+function pull(n) {
+  const cost = n === 10 ? ECO.gachaTen : ECO.gachaOne;
+  if (S.coins < cost) return;
+  S.coins -= cost;
+  G.pulls = { n, res: [...Array(n)].map(pullOne) }; save();
+  toPull();
+}
+function toPull() {
+  const { n, res } = G.pulls, best = res.reduce((a, r) => r.rar > a.rar ? r : a, res[0]);
+  setState('pull'); showroom(best.id);
+  const cards = res.map((r, k) => { const c = carOf(r.id); return `<div class="pcard r${r.rar}" style="animation-delay:${k * 90}ms"><span class="band">${RAR[r.rar]}</span><span class="sw" style="background:${c.c};border-color:${c.a}"></span>${c.nm}
+    <span class="${r.isNew ? 'new' : ''}">${r.isNew ? 'NEW!' : `조각 +${r.shard}${r.up ? ` · ★${mine(r.id).star} 돌파!` : ''}`}</span></div>`; }).join('');
+  const cost = n === 10 ? ECO.gachaTen : ECO.gachaOne;
+  show(`<div class="garage"><div class="gbar">${back('gacha', '◀ 뽑기')}${coinChip()}</div>
+    <section class="sheet panel"><div class="tabbody"><div class="row2"><h3 style="margin:0;font-size:22px">뽑기 결과</h3><span class="rar r${best.rar}">${carOf(best.id).nm}</span></div>
+      <div class="pulls ${n === 1 ? 'one' : ''}">${cards}</div><p class="muted" style="text-align:center">영웅 이상 확정까지 ${ECO.pity - S.gacha.pity}번</p></div>
+      <div class="row2"><button class="btn" data-act="pull" data-v="${n}" ${S.coins < cost ? 'disabled' : ''} autofocus>한 번 더 🪙 ${cost}</button><button class="btn ghost" data-act="garage">차고로</button></div></section></div>`, 'thin');
+}
+function toDex() {
+  setState('dex'); showroom();
+  const own = CARS.filter(c => mine(c.id)).length;
+  const tiles = CARS.map(c => { const m = mine(c.id); return m ? `<div class="tile"><span class="sw" style="background:${c.c};border-color:${c.a}"></span>${c.nm}<small>${RAR[c.rar]} · ${SKILL[c.skill.type][1]} · ★${m.star}</small></div>`
+    : `<div class="tile no"><span class="sw sil"></span>???<small>${RAR[c.rar]} · 아직 없음</small></div>`; }).join('');
+  show(`<div class="wrap"><div class="gbar">${back('menu', '◀ 메뉴')}<h2>도감</h2><div class="chip">수집률 ${Math.floor(own / CARS.length * 100)}% (${own}/${CARS.length})</div></div>
+    <div class="tiles" id="dex">${tiles}</div></div>`, 'dark');
+}
+function toIntro(i) {
+  if (!unlocked(i)) return toMap();
+  prepareStage(i); setState('intro');
+  const st = G.stage, R = REGIONS[st.region], B = R.boss, best = S.stars[ALL[i].id] || 0;
+  const goal = st.type === 'race' ? `6대 중 ${STARS.race1}등 안에 결승선을 통과하세요.`
     : st.type === 'obs' ? `${st.time}초 안에 결승선까지 가세요. 떨어지는 바위와 마주 오는 차를 피하세요.`
     : `${B.name}보다 먼저 결승선을 통과하세요. ${B.desc}`;
-  const how = touchMode ? '왼쪽 버튼으로 방향을 바꾸고, 오른쪽 버튼으로 브레이크와 니트로를 써요. 가속은 자동이에요.' : '방향키나 WASD로 운전, 스페이스로 니트로, Esc로 일시정지.';
+  const rule = st.type === 'race' ? `${STARS.race3}등 ★★★ · ${STARS.race2}등 ★★ · ${STARS.race1}등 ★`
+    : st.type === 'obs' ? `남은 시간 ${Math.round(STARS.obs3 * 100)}% 이상 ★★★ · ${Math.round(STARS.obs2 * 100)}% 이상 ★★ · 통과 ★`
+    : `HP ${Math.round(STARS.boss3 * 100)}% 이상 ★★★ · ${Math.round(STARS.boss2 * 100)}% 이상 ★★ · 이기면 ★`;
+  const how = touchMode ? '왼쪽 버튼으로 방향, 오른쪽 버튼으로 브레이크와 니트로, 가운데 버튼으로 스킬. 가속은 자동이에요.' : '방향키나 WASD로 운전, 스페이스로 니트로, Q로 스킬, Esc로 일시정지.';
   show(`<div class="center"><div class="panel box"><div class="lead"><p class="muted">${R.name}</p><div class="stageno">${st.region + 1}-${st.k + 1}</div>
-    <span class="badge ${st.type}">${TYPE_NAME[st.type]}</span></div><div class="rest"><p class="goal">${goal}</p>
-    <div class="stats"><span>HP</span><b>${Math.ceil(G.run.hp)} / ${Math.round(st.stats.maxHp)}</b><span>이번 주행 부품</span><b>⚙ ${G.run.parts}</b></div>
-    <button class="btn big" data-act="go" autofocus>출발</button><p class="muted">${how}</p></div></div></div>`);
+    <span class="badge ${st.type}">${TYPE_NAME[st.type]}</span><span class="bigstar" aria-label="최고 별 ${best}개">${starTxt(best)}</span></div><div class="rest"><p class="goal">${goal}</p>
+    <p class="muted">${rule}</p>
+    <div class="stats"><span>내 차</span><b>${carOf(S.sel).nm}</b><span>HP</span><b>${st.stats.maxHp}</b></div>
+    <button class="btn big" data-act="go" autofocus>출발</button>${back('map', '◀ 지도로')}<p class="muted">${how}</p></div></div></div>`, 'dark');
 }
-function go() { setState('play'); show(''); G.stage.count = 3; G.stage.lastN = 0; hud(); }
-function stageClear(place) {
-  const st = G.stage, run = G.run, i = st.i;
-  const R = CFG.reward, bonus = st.type === 'race' ? R.race + (4 - place) * 2 + i * R.perStage : st.type === 'obs' ? R.obs + Math.floor(st.time / 4) + i * R.perStage : R.boss + i * 2 * R.perStage;
-  run.parts += bonus; run.cleared++; run.hp = Math.min(st.stats.maxHp, run.hp + CFG.clearHeal);
-  let drop = null;
-  if (st.type === 'boss') S.boss[st.region] = true;
-  if (st.type === 'boss' || run.rng() < CFG.dropChance) {
-    const left = ITEMS.filter(it => !S.items.includes(it.id));
-    if (left.length) { drop = left[Math.floor(run.rng() * left.length)]; S.items.push(drop.id); }
+function go() { landscapeLock(); setState('play'); show(''); G.stage.count = 3; G.stage.lastN = 0; hud(); }
+// stage end: stars from the data's rules, coins = road coins + first clear or replay bonus + bonus for each new star
+function finish(ok, place, reason = '') {
+  const st = G.stage, id = ALL[st.i].id, old = S.stars[id] || 0;
+  let stars = 0;
+  if (ok) {
+    const f = st.type === 'obs' ? st.time / st.time0 : st.hp / st.stats.maxHp;
+    stars = st.type === 'race' ? (place <= STARS.race3 ? 3 : place <= STARS.race2 ? 2 : 1)
+      : st.type === 'obs' ? (f >= STARS.obs3 ? 3 : f >= STARS.obs2 ? 2 : 1) : (f >= STARS.boss3 ? 3 : f >= STARS.boss2 ? 2 : 1);
   }
+  const road = st.got * ECO.pickup, first = ok && !old ? ECO.firstClear + ECO.firstPerStage * st.i : 0, replay = ok && old ? ECO.replay : 0, starB = Math.max(0, stars - old) * ECO.perStar;
+  S.coins += road + first + replay + starB;
+  if (stars > old) S.stars[id] = stars;
   save();
-  setState('clear');
-  const nx = run.plan[run.idx + 1];
-  show(`<div class="center"><div class="panel box"><div class="lead"><p class="big-word">${st.type === 'boss' ? '보스 격파!' : '통과!'}</p></div>
-    <div class="rest"><div class="stats">${place ? `<span>순위</span><b>${place}등</b>` : `<span>남은 시간</span><b>${Math.ceil(st.time)}초</b>`}
-    <span>주운 부품</span><b>⚙ ${st.got}</b><span>보너스 부품</span><b>⚙ ${bonus}</b><span>HP 회복</span><b>+${CFG.clearHeal}</b></div>
-    ${drop ? `<div class="drop">${drop.ic} 새 장착 아이템: ${drop.nm}</div>` : ''}
-    ${st.type === 'boss' && nx && nx.region !== st.region ? `<p class="goal">${REGIONS[nx.region].name} 지역이 열렸어요.</p>` : ''}
-    <button class="btn big" data-act="cards" autofocus>강화 카드 고르기</button></div></div></div>`);
-}
-function toCards() {
-  setState('cards');
-  const r = G.run.rng, pool = [];
-  while (pool.length < 3) {
-    const x = r(), rar = x < 0.08 ? 2 : x < 0.38 ? 1 : 0, opts = CARDS.filter(c => c.r === rar && !pool.includes(c));
-    if (opts.length) pool.push(opts[Math.floor(r() * opts.length)]);
-  }
-  G.offer = pool;
-  show(`<div class="center" style="max-width:780px"><div class="panel box" style="padding:14px 18px;gap:4px;width:auto"><p class="big-word" style="font-size:clamp(28px,7vw,40px)">강화 카드 고르기</p><p class="muted">이번 주행 동안만 효과가 쌓여요.</p></div>
-    <div class="cards">${pool.map((c, k) => `<button class="card r${c.r}" data-act="pick" data-v="${k}" style="animation-delay:${k * 60}ms" ${k ? '' : 'autofocus'}><span class="band">${RARITY[c.r]}</span><span class="ic">${c.ic}</span><span class="nm">${c.nm}</span><span class="ds">${c.ds}</span></button>`).join('')}</div></div>`);
-}
-function pickCard(k) {
-  const run = G.run, c = G.offer[k];
-  applyFx(c.fx, run.m, run); run.hp = Math.min(run.hp, stats().maxHp);
-  if (run.idx >= run.plan.length - 1) return runOver(true);
-  run.idx++; toIntro();
-}
-function runOver(win, reason = '') {
-  const run = G.run;
-  S.parts += run.parts; S.best = Math.max(S.best, run.cleared); save();
-  setState('over');
-  show(`<div class="center"><div class="panel box"><div class="lead"><p class="big-word">${win ? '완주!' : '주행 종료'}</p></div><div class="rest"><p class="goal">${win ? D.title.win : reason}</p>
-    <div class="stats"><span>통과한 구간</span><b>${run.cleared} / ${run.plan.length}</b><span>얻은 부품 (보관됨)</span><b>⚙ ${run.parts}</b><span>최고 기록</span><b>${S.best}구간</b></div>
-    <button class="btn big" data-act="garage" autofocus>차고로</button></div></div></div>`);
+  setState('result');
+  const nx = ALL[st.i + 1], lastWin = ok && !nx;
+  const line = (k, v) => v ? `<span>${k}</span><b>🪙 ${v}</b>` : '';
+  show(`<div class="center"><div class="panel box"><div class="lead"><p class="big-word">${ok ? (st.type === 'boss' ? '보스 격파!' : '통과!') : '실패'}</p><span class="bigstar" aria-label="별 ${stars}개">${starTxt(stars)}</span></div>
+    <div class="rest">${ok ? '' : `<p class="goal">${reason}</p>`}${lastWin ? `<p class="goal">${D.title.win}</p>` : ''}
+    <div class="stats">${place ? `<span>순위</span><b>${place}등</b>` : st.type === 'obs' ? `<span>남은 시간</span><b>${Math.ceil(st.time)}초</b>` : ''}
+      ${line('주운 코인', road)}${line('처음 깬 보너스', first)}${line('다시 깬 보상', replay)}${line('새 별 보너스', starB)}<span>합계</span><b>🪙 ${road + first + replay + starB}</b></div>
+    ${ok && nx && nx.region !== st.region && !old ? `<p class="goal">${REGIONS[nx.region].name} 지역이 열렸어요.</p>` : ''}
+    <div class="row2">${ok && nx ? `<button class="btn big" data-act="intro" data-v="${nx.i}" autofocus>다음 구간 ▶</button>` : ''}<button class="btn ${ok && nx ? '' : 'big'}" data-act="intro" data-v="${st.i}" ${ok && nx ? '' : 'autofocus'}>다시 하기</button>${back('map', '지도로')}</div></div></div></div>`, 'dark');
 }
 function pause(on) {
   if (G.state !== 'play') return;
-  G.paused = on; $('#touch').hidden = on || !touchMode;
+  G.paused = on; $('#touch').hidden = on || !touchMode; $('#skill').hidden = on;
   for (const k in K) K[k] = false;
-  show(on ? `<div class="center"><div class="panel box"><p class="big-word">일시정지</p>${volUI()}<button class="btn big" data-act="resume" autofocus>계속 달리기</button><button class="btn red" data-act="quit">주행 포기</button></div></div>` : '');
+  show(on ? `<div class="center"><div class="panel box"><p class="big-word">일시정지</p>${volUI()}<button class="btn big" data-act="resume" autofocus>계속 달리기</button><button class="btn red" data-act="quit">포기하기</button></div></div>` : '');
 }
 
 /* ---------- input ---------- */
@@ -747,19 +860,19 @@ scr.addEventListener('click', e => {
   switch (b.dataset.act) {
     case 'reload': location.reload(); break;
     case 'mute': A.muted = !A.muted; b.textContent = A.muted ? '🔇' : '🔊'; setVol(); break;
+    case 'menu': toMenu(); break;
+    case 'map': toMap(G.stage ? G.stage.region : G.region); break;
+    case 'region': toMap(+v); break;
+    case 'intro': toIntro(+v); break;
     case 'garage': toGarage(); break;
-    case 'title': toTitle(); break;
-    case 'tab': toGarage(v); break;
-    case 'start': landscapeLock(); startRun(); break;
+    case 'gacha': toGacha(); break;
+    case 'pull': pull(+v); break;
+    case 'dex': toDex(); break;
     case 'go': go(); break;
-    case 'cards': toCards(); break;
-    case 'pick': pickCard(+v); break;
     case 'resume': pause(false); break;
-    case 'quit': G.paused = false; runOver(false, '주행을 포기했어요.'); break;
-    case 'up': { const c = upCost(S.up[v]); if (S.parts >= c && S.up[v] < UP_MAX) { S.parts -= c; S.up[v]++; save(); } toGarage(); break; }
-    case 'skin': { const k = skinOf(v); if (!owns(v) && k.parts && S.parts >= k.parts) { S.parts -= k.parts; S.skins.push(v); } if (owns(v)) S.skin = v; save(); toGarage(); break; }
-    case 'buy': if (S.parts >= ITEM_PRICE && !S.items.includes(v)) { S.parts -= ITEM_PRICE; S.items.push(v); save(); } toGarage(); break;
-    case 'equip': { const it = itemOf(v); S.equip[it.slot] = S.equip[it.slot] === v ? null : v; save(); toGarage(); break; }
+    case 'quit': G.paused = false; finish(false, 0, '주행을 포기했어요.'); break;
+    case 'sel': if (mine(v)) { S.sel = v; save(); } toGarage(); break;
+    case 'up': { const o = mine(), c = upCost(o.lv); if (S.coins >= c && o.lv < GROW.maxLevel) { S.coins -= c; o.lv++; save(); } toGarage(); break; }
   }
 });
 scr.addEventListener('input', e => {
@@ -768,8 +881,10 @@ scr.addEventListener('input', e => {
   const m = scr.querySelector('[data-act=mute]'); if (m) m.textContent = '🔊';
 });
 $('#pauseBtn').addEventListener('click', () => pause(!G.paused));
+$('#skill').addEventListener('pointerdown', e => { e.preventDefault(); useSkill(); });
 addEventListener('keydown', e => {
   if (e.code === 'Escape') { pause(!G.paused); return; }
+  if (e.code === 'KeyQ' && G.state === 'play') { useSkill(); return; }
   const k = KEYMAP[e.code];
   if (k && G.state === 'play') { K[k] = true; e.preventDefault(); }
 });
@@ -781,7 +896,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerdown', set(true));
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, set(false));
 }
-addEventListener('touchstart', () => { if (!touchMode) { touchMode = true; $('#touch').hidden = G.state !== 'play'; checkRotate(); } }, { passive: true });
+addEventListener('touchstart', () => { if (!touchMode) { touchMode = true; document.body.classList.add('touch'); $('#touch').hidden = G.state !== 'play'; checkRotate(); } }, { passive: true });
 addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());
 
@@ -802,20 +917,19 @@ resize();
     return show(`<div class="center"><div class="panel box"><p class="big-word" style="font-size:40px">앗!</p><p class="goal">게임 정보를 불러오지 못했어요.<br>인터넷 연결을 확인하고 다시 시도해 주세요.</p><button class="btn big" data-act="reload" autofocus>다시 시도</button></div></div>`);
   }
   if (DRAFT) $('#draftTag').hidden = false;
-  S = load(); toTitle(); requestAnimationFrame(frame);
+  S = load(); A = S.audio; toTitle(); requestAnimationFrame(frame);
 })();
 
 /* debug hook for automated tests */
 window.__game = {
   get state() { return G.state; },
-  key: () => KEY, stats: () => stats(), cardList: () => CARDS.map(c => ({ r: c.r, ic: c.ic, nm: c.nm, ds: c.ds })),
-  applyCard: k => { applyFx(CARDS[k].fx, G.run.m, G.run); G.run.hp = Math.min(G.run.hp, stats().maxHp); },
-  stage: () => G.stage && { L: G.stage.L, time: G.stage.time, obs: G.stage.obs.map(o => [o.type, +o.s.toFixed(3), +o.x.toFixed(3), o.dmg]), racers: G.stage.racers.map(r => +r.top.toFixed(4)) },
+  key: () => KEY, stats: () => stats(), carStats: (id, lv, star) => carStats(carOf(id), lv, star),
+  all: () => ALL.map(s => ({ id: s.id, type: s.type, region: s.region })), cars: () => CARS.map(c => c.id),
   regions: () => REGIONS.map(R => R.name), audio: () => bgm && { src: bgmSrc, paused: bgm.paused, time: bgm.currentTime },
-  start: seed => startRun(seed),
-  jump: i => { if (!G.run) startRun(1); G.run.idx = clamp(i, 0, G.run.plan.length - 1); toIntro(); },
-  go, clear: () => stageClear(1), fail: () => runOver(false, '테스트 종료'), cards: toCards, pick: pickCard, garage: toGarage,
-  info: () => ({ state: G.state, paused: G.paused, idx: G.run && G.run.idx, plan: G.run && G.run.plan.map(p => p.type), regionOf: G.run && G.run.plan.map(p => p.region), type: G.stage && G.stage.type, region: G.stage && G.stage.region, s: G.stage && G.stage.P.s, x: G.stage && G.stage.P.x, v: G.stage && G.stage.P.v, hp: G.run && G.run.hp, shield: G.run && G.run.shield, runParts: G.run && G.run.parts, save: JSON.parse(JSON.stringify(S)) }),
+  menu: toMenu, intro: toIntro, go, skill: useSkill, hit: d => hit(d, 0.55),
+  // teleport to the finish line with every rival behind: the next frame ends the stage normally
+  finish: () => { const st = G.stage; for (const r of st.racers) r.s = Math.min(r.s, 0); st.P.s = st.L + 0.5; },
+  info: () => { const st = G.stage; return { state: G.state, paused: G.paused, i: st && st.i, type: st && st.type, region: st && st.region, s: st && st.P.s, v: st && st.P.v, hp: st && st.hp, maxHp: st && st.stats.maxHp, top: st && st.top, got: st && st.got, sk: st && { ...st.sk, type: st.skill.type }, save: JSON.parse(JSON.stringify(S)) }; },
   // number of distinct colours on a 16x16 grid of the rendered frame (blank canvas = 1)
   colors: () => { renderer.render(scene, camera); const gl = renderer.getContext(), px = new Uint8Array(4), seen = new Set(); for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { gl.readPixels(Math.floor(gl.drawingBufferWidth * (i + 0.5) / 16), Math.floor(gl.drawingBufferHeight * (j + 0.5) / 16), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); seen.add(px.join()); } return seen.size; },
 };
