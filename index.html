@@ -94,7 +94,7 @@ button{font:inherit;color:inherit}
 .sheet{position:absolute;right:0;bottom:0;width:100%;height:60%;display:flex;flex-direction:column;padding:12px;gap:10px}
 @media (min-aspect-ratio:1/1) and (min-width:700px){.sheet{width:min(560px,58%);height:calc(100% - 70px)}.garage>.gbar{width:calc(100% - min(560px,58%) - 12px)}}
 .tabbody{flex:1;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:10px;padding:2px 2px 6px}
-.cstats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cstats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .cstats div{background:var(--soft);border:2px solid var(--ink);border-radius:10px;padding:4px 6px;text-align:center;font-size:13px;font-weight:800}
 .cstats b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
 .sk{margin:0;font-size:15px;font-weight:700;line-height:1.4}
@@ -148,6 +148,11 @@ button{font:inherit;color:inherit}
 #touch button.on{transform:translateY(4px);box-shadow:0 1px 0 var(--ink);background:var(--sun)}
 #touch [data-k=down]{font-size:15px;white-space:nowrap;width:84px;height:68px}
 #touch .nit{font-size:17px;width:92px;height:92px;background:rgba(127,190,255,.92)}
+#touch [data-k=down] small{display:block;font-size:12px;opacity:.8}
+#tip{position:fixed;left:50%;top:calc(96px + var(--sat));transform:translateX(-50%);width:max-content;max-width:min(92vw,760px);word-break:keep-all;background:rgba(27,31,59,.88);color:#fff;border-radius:12px;padding:6px 12px;font-size:15px;font-weight:800;line-height:1.35;text-align:center;pointer-events:none}
+#tip[hidden]{display:none}
+.grade{display:inline-grid;place-items:center;width:58px;height:58px;border:3px solid var(--ink);border-radius:14px;font-size:36px;font-weight:900;background:var(--soft);color:var(--ink)}
+.grade.gS{background:var(--sun)}.grade.gA{background:var(--mint)}
 
 #msg{position:fixed;left:50%;top:42%;font-size:clamp(40px,11vw,72px);font-weight:900;color:var(--sun);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink);pointer-events:none;white-space:nowrap;opacity:0}
 #msg.go{animation:pop .9s cubic-bezier(.2,0,0,1) both}
@@ -188,6 +193,8 @@ button{font:inherit;color:inherit}
   .bar{height:20px}.bar span{line-height:14px;font-size:12px}.bar.ni{height:18px}.bar.ni span{line-height:12px;font-size:12px}
   #touch button{width:72px;height:72px}#touch [data-k=down]{height:60px;width:78px}#touch .nit{width:84px;height:84px}
   #skill{min-height:56px;min-width:140px;font-size:15px}
+  #tip{top:calc(56px + var(--sat));font-size:14px;padding:4px 10px}
+  .grade{width:48px;height:48px;font-size:30px}
 }
 @media (max-width:420px){.hc>div{font-size:14px;padding:3px 8px}#goal{font-size:18px}.hl{width:30vw}}
 @media (prefers-reduced-motion:reduce){
@@ -208,8 +215,9 @@ button{font:inherit;color:inherit}
 </div>
 <div id="touch" hidden>
   <div><button data-k="left" aria-label="왼쪽으로">◀</button><button data-k="right" aria-label="오른쪽으로">▶</button></div>
-  <div><button data-k="down">브레이크</button><button data-k="nitro" class="nit">니트로</button></div>
+  <div><button data-k="down" aria-label="브레이크 (방향과 같이 누르면 드리프트)">브레이크<small>드리프트</small></button><button data-k="nitro" class="nit">니트로</button></div>
 </div>
+<div id="tip" hidden></div>
 <button id="skill" hidden aria-label="스킬 쓰기"><span id="skillTxt"></span><kbd>Q</kbd></button>
 <div id="hitfx"></div>
 <div id="msg"></div>
@@ -234,7 +242,14 @@ const TYPE_IC = { race: '🏁', obs: '🚧', boss: '👑' };
 const RAR = ['일반', '희귀', '영웅', '전설'];
 const SKILL = { shield: ['🫧', '방어막'], boost: ['🚀', '슈퍼부스트'], magnet: ['🧲', '자석+수리'] }; // the editor offers only these types
 const DRAFT = new URLSearchParams(location.search).has('draft'); // ?draft=1: play the editor's unpublished draft
-let D, CFG, REGIONS, CARS, ECO, GROW, STARS, MUSIC, ALL;
+let D, CFG, REGIONS, CARS, ECO, GROW, STARS, MUSIC, ALL, TECH;
+// skill-driving numbers (data/game.json rules.*); an older file without them plays with these
+const TECH_DEF = {
+  drift: { minSpd: 15, t1: 0.7, t2: 1.4, t3: 2.2, b1: 0.5, b2: 0.9, b3: 1.4, pow: 1.25 },
+  start: { win: 0.4, boost: 1.2, stall: 1 }, slip: { dist: 14, pow: 1.08, nitro: 14 }, near: { gap: 1.5, nitro: 15 },
+  jump: { n: 2, lift: 9, tilt: 3, boost: 0.8 }, grade: { S: 12, A: 6, coinS: 30, coinA: 15, coinB: 0 },
+};
+const num = (v, def) => Number.isFinite(v) ? v : def;
 async function loadData() {
   if (DRAFT) { try { const d = JSON.parse(localStorage.getItem('car-editor-draft')); if (d) return d; } catch (e) { /* fall back to the published file */ } }
   const r = await fetch('data/game.json', { cache: 'no-cache' });
@@ -246,6 +261,9 @@ function useData(d) {
   D = d; CFG = d.rules; REGIONS = d.regions; CARS = d.cars; ECO = d.economy; GROW = d.growth; STARS = d.stars; MUSIC = d.music || { tracks: [] };
   if (!carOf(ECO.startCar)) throw new Error('bad start car');
   for (const k in OBS) if (Number.isFinite(d.damage && d.damage[k])) OBS[k].dmg = d.damage[k];
+  TECH = {}; for (const b in TECH_DEF) { TECH[b] = {}; for (const f in TECH_DEF[b]) TECH[b][f] = num(CFG[b] && CFG[b][f], TECH_DEF[b][f]); }
+  for (const R of REGIONS) { const t = R.terrain || {}; R.terrain = { sand: clamp(num(t.sand, 0), 0, 0.9), grip: clamp(num(t.grip, 1), 0.2, 2) }; }
+  for (const c of CARS) c.drift = clamp(num(c.drift, 1), 0.3, 3);
   ALL = []; // every stage in order; stars are saved by id "region-stage"
   REGIONS.forEach((R, region) => stagesOf(R, region).forEach((s, k) => ALL.push({ ...s, region, k, i: ALL.length, id: region + '-' + k })));
 }
@@ -447,19 +465,28 @@ function buildWorld(region, seed, L, cfg) {
 const G = { state: 'boot', stage: null, paused: false, cam: 'orbit', t: 0, preview: null, region: 0, gift: 0, pulls: null };
 let shake = 0;
 const K = { left: false, right: false, up: false, down: false, nitro: false };
-const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'nitro' };
+const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ShiftLeft: 'down', ShiftRight: 'down', Space: 'nitro' };
 
-function stats() { const o = mine(), c = carStats(carOf(o.id), o.lv, o.star); return { top: c.spd / 4, acc: c.acc, grip: c.grip, maxHp: c.hp, nCap: c.nCap }; }
+function stats() { const o = mine(), c = carStats(carOf(o.id), o.lv, o.star); return { top: c.spd / 4, acc: c.acc, grip: c.grip, maxHp: c.hp, nCap: c.nCap, drift: carOf(o.id).drift }; }
 
 function prepareStage(i) {
   const { type, region, k, cfg, seed } = ALL[i];
   const L = cfg ? cfg.len : CFG.len[type];
   buildWorld(region, seed, L, cfg);
   const X = stats(), car = carOf(S.sel);
-  const st = { type, region, k, L, i, rng: rnd(seed + 1), racers: [], obs: [], picks: [], count: 3, lastN: 0, got: 0, stats: X, time: 0, time0: 0, hp: X.maxHp, skill: car.skill, sk: { cd: 0, t: 0, shield: 0 }, top: 0 };
+  const st = { type, region, k, L, i, rng: rnd(seed + 1), racers: [], obs: [], picks: [], count: 3, lastN: 0, got: 0, stats: X, time: 0, time0: 0, hp: X.maxHp, skill: car.skill, sk: { cd: 0, t: 0, shield: 0 }, top: 0,
+    press: null, pts: 0, tech: { drift: 0, start: 0, slip: 0, near: 0, jump: 0 }, ramps: [], terr: REGIONS[region].terrain, live: 0 };
   G.stage = st;
-  const P = { s: 0, x: 0, v: 0, lat: 0, n: X.nCap * 0.5, nOn: false, inv: 0, slip: 0, slipDir: 1, mesh: makeCar(car) };
+  // drift: dir/time/level, mt: boost seconds left, stall: dead-engine seconds, y/vy: jump height, dft: slipstream seconds
+  const P = { s: 0, x: 0, v: 0, lat: 0, n: X.nCap * 0.5, nOn: false, inv: 0, slip: 0, slipDir: 1, mesh: makeCar(car),
+    drift: 0, dr: 0, drL: 0, mt: 0, stall: 0, y: 0, vy: 0, air: false, dft: 0, sand: false };
   st.P = P; world.add(P.mesh);
+  P.sparks = [-1, 1].map(sx => { const m = new THREE.Mesh(BOX, sparkMat); m.scale.set(0.35, 0.35, 0.9); m.position.set(sx, 0.35, 2.3); m.visible = false; P.mesh.add(m); return m; });
+  for (let j = 1; j <= TECH.jump.n; j++) { // ramps: full road width, 6 long, top at 1.2
+    const s0 = Math.round(L * j / (TECH.jump.n + 1)), m = new THREE.Mesh(BOX, mat(0xffd23f));
+    m.rotation.order = 'YXZ'; m.scale.set(W, 0.3, 6.1); placeAt(m, s0 + 3, 0); m.rotation.x = Math.atan(1.2 / 6); m.position.y = 0.45;
+    world.add(m); st.ramps.push(s0);
+  }
   const civ = [0x7b5cff, 0x3ddc97, 0xffd23f, 0x2f9bff, 0xff8a3d, 0xe85d9a, 0x9aa3b5], bodies = ['sports', 'buggy', 'truck'];
   const addRacer = (s, x, top, skin, boss) => { const mesh = makeCar(skin); if (boss) mesh.scale.setScalar(1.25); world.add(mesh); st.racers.push({ s, x, lane: x, v: 0, top, mesh, boss, t: 1 + st.rng() * 2, trick: 3, w: boss ? 2.6 : 2.1 }); };
   if (type === 'race') {
@@ -474,20 +501,24 @@ function prepareStage(i) {
     const tw = kinds.reduce((a, [, w]) => a + w, 0);
     for (let s = 90; tw && s < L - 50; s += Math.max(8, 24 + st.rng() * 18 - region * 2)) {
       let u = st.rng() * tw, acc = 0, t = kinds[kinds.length - 1][0];
+      if (st.ramps.some(r => s > r - 14 && s < r + 32)) continue; // keep jump run-ups and landings clear
       for (const [kind, w] of kinds) { acc += w; if (u < acc) { t = kind; break; } }
       if (t === 'cone') { const gap = Math.floor(st.rng() * 3); for (let k = 0; k < 3; k++) if (k !== gap) { addObs('cone', s, (k - 1) * 4.2 - 1); addObs('cone', s, (k - 1) * 4.2 + 1); } }
       else addObs(t, s, (st.rng() * 2 - 1) * (W / 2 - 2));
     }
   }
   for (let s = 60; s < L - 30; s += 55 + st.rng() * 40) { const x = (st.rng() * 2 - 1) * (W / 2 - 2); for (let k = 0; k < 3; k++) addPick(s + k * 4, x); }
+  if (st.terr.sand > 0) for (let s = 120; s < L - 60; s += 140 + st.rng() * 80) addObs('sand', s, (st.rng() * 2 - 1) * (W / 2 - 3));
   placeAt(P.mesh, 0, 0);
   for (const r of st.racers) placeAt(r.mesh, r.s, r.x);
   G.cam = 'follow'; snapCamera();
 }
 const OBS = { // len/w are half-extents along s and x
   cone: { len: 0.6, w: 0.5, dmg: 8 }, barrel: { len: 0.7, w: 0.7, dmg: 14 }, pothole: { len: 1.3, w: 1.3, dmg: 10 },
-  rock: { len: 1.3, w: 1.3, dmg: 22 }, car: { len: 2.2, w: 1.1, dmg: 22 }, ice: { len: 2.4, w: 2.4, dmg: 0 }, oil: { len: 2, w: 2, dmg: 0 },
+  rock: { len: 1.3, w: 1.3, dmg: 22 }, car: { len: 2.2, w: 1.1, dmg: 22 }, ice: { len: 2.4, w: 2.4, dmg: 0 }, oil: { len: 2, w: 2, dmg: 0 }, sand: { len: 5, w: 2.6, dmg: 0 },
 };
+const sparkMat = new THREE.MeshBasicMaterial({ color: 0x2f9bff });
+const SPARK = [0, 0x2f9bff, 0xff8a3d, 0xb04bff]; // drift level 1 blue, 2 orange, 3 purple
 function addObs(type, s, x) {
   const st = G.stage, o = { type, s, x, alive: true, ...OBS[type] };
   let m;
@@ -495,6 +526,7 @@ function addObs(type, s, x) {
   else if (type === 'barrel') m = new THREE.Mesh(BARREL, mat(REGIONS[st.region].scenery === 'desert' ? 0xb5541c : 0x2f7bff));
   else if (type === 'pothole') { m = new THREE.Mesh(DISC, mat(0x23263a)); m.scale.setScalar(1.3); m.position.y = 0.02; }
   else if (type === 'ice' || type === 'oil') { m = new THREE.Mesh(DISC, type === 'ice' ? mat(0xbff0ff) : mat(0x15151f)); m.scale.setScalar(o.w); m.position.y = 0.025; }
+  else if (type === 'sand') { m = new THREE.Mesh(DISC, mat(0xf0cf8a)); m.scale.set(o.w, 1, o.len); m.position.y = 0.022; }
   else if (type === 'car') { m = makeCar({ body: st.rng() < 0.5 ? 'truck' : 'sports', c: 0x6b7385, a: 0xff5a4e }); o.v = 12 + st.region * 2; }
   else if (type === 'rock') {
     m = new THREE.Group(); o.rock = new THREE.Mesh(ROCK, mat(REGIONS[st.region].scenery === 'snow' ? 0xa9b8cc : 0x8a6a52)); o.rock.position.y = 30; m.add(o.rock);
@@ -518,7 +550,7 @@ function followCam(dt) {
   if (shake > 0 && !reduceMotion) { camera.position.x += (Math.random() - 0.5) * shake * 1.4; camera.position.y += (Math.random() - 0.5) * shake; }
   shake = Math.max(0, shake - dt);
   camera.lookAt(camLook);
-  const st = G.stage, fast = st.P.nOn || (st.sk.t > 0 && st.skill.type === 'boost');
+  const st = G.stage, fast = st.P.nOn || st.P.mt > 0 || (st.sk.t > 0 && st.skill.type === 'boost');
   const want = baseFov + (fast && !reduceMotion ? 10 : 0);
   if (Math.abs(camera.fov - want) > 0.05) { camera.fov += (want - camera.fov) * Math.min(1, dt * 5); camera.updateProjectionMatrix(); }
 }
@@ -547,40 +579,81 @@ function showroom(id = S.sel) {
 function update(dt) {
   const st = G.stage, P = st.P, X = st.stats, sk = st.sk, sd = st.skill;
   if (st.count > 0) {
+    // start boost: press gas (touch: nitro) inside the last `win` seconds; earlier = dead engine at the start
+    const g = K.up || K.nitro;
+    if (!g) st.press = null; else if (st.press === null) st.press = st.count;
     st.count -= dt;
     const n = Math.ceil(st.count);
-    if (n !== st.lastN) { st.lastN = n; msg(n > 0 ? String(n) : '출발!'); }
+    if (n !== st.lastN) {
+      st.lastN = n;
+      if (n > 0) msg(String(n));
+      else if (st.press === null) msg('출발!');
+      else if (st.press <= TECH.start.win) { P.mt = TECH.start.boost; P.v = X.top * 0.35; tech('start', 2); msg('출발 부스트!'); }
+      else { P.stall = TECH.start.stall; msg('엔진 헛돎!'); }
+    }
   }
   const live = st.count <= 0;
+  if (live) st.live += dt;
   if (live) { sk.cd = Math.max(0, sk.cd - dt); sk.t = Math.max(0, sk.t - dt); if (sk.t <= 0) sk.shield = 0; }
   if (live && st.type === 'obs') { st.time -= dt; if (st.time <= 0) { st.time = 0; return finish(false, 0, '시간이 다 됐어요.'); } }
+  const DR = TECH.drift;
   if (live) {
-    const gas = K.up || touchMode, steer = (K.right ? 1 : 0) - (K.left ? 1 : 0);
+    P.stall = Math.max(0, P.stall - dt); P.mt = Math.max(0, P.mt - dt);
+    const gas = (K.up || touchMode) && P.stall <= 0, steer = (K.right ? 1 : 0) - (K.left ? 1 : 0);
+    // drift: hold brake + steer at speed; longer = higher level; letting go fires a mini-turbo for that level
+    if (K.down && (steer || P.drift) && P.v > DR.minSpd && !P.air) { if (!P.drift) P.drift = steer; P.dr += dt * X.drift; }
+    else if (P.drift) {
+      if (P.drL) { P.mt = Math.max(P.mt, DR['b' + P.drL]); tech('drift', P.drL); msg(['', '미니 부스트!', '슈퍼 부스트!', '울트라 부스트!'][P.drL], true); }
+      P.drift = 0; P.dr = 0;
+    }
+    P.drL = P.drift ? (P.dr >= DR.t3 ? 3 : P.dr >= DR.t2 ? 2 : P.dr >= DR.t1 ? 1 : 0) : 0;
     P.nOn = K.nitro && P.n > 1;
     P.n = P.nOn ? Math.max(0, P.n - 35 * dt) : Math.min(X.nCap, P.n + 8 * dt);
     const off = Math.abs(P.x) > W / 2 - 0.8;
-    const top = st.top = X.top * (sk.t > 0 && sd.type === 'boost' ? 1 + sd.pow : 1) * (P.nOn ? 1.45 : 1) * (off ? 0.5 : 1);
-    if (K.down) P.v -= 40 * dt;
-    else if (gas) P.v += (P.v < top ? X.acc * (P.nOn ? 1.8 : 1) * (1 - 0.5 * P.v / top) : -(P.v - top) * 2) * dt;
+    const top = st.top = X.top * (sk.t > 0 && sd.type === 'boost' ? 1 + sd.pow : 1) * (P.nOn ? 1.45 : 1) * (off ? 0.5 : 1)
+      * (P.mt > 0 ? DR.pow : 1) * (P.drift ? 0.92 : 1) * (P.dft > 0 ? TECH.slip.pow : 1) * (P.sand ? 1 - st.terr.sand : 1);
+    if (K.down && !P.drift) P.v -= 40 * dt;
+    else if (gas) P.v += (P.v < top ? X.acc * (P.nOn || P.mt > 0 ? 1.8 : 1) * (1 - 0.5 * P.v / top) : -(P.v - top) * 2) * dt;
     else P.v -= 8 * dt;
     P.v = Math.max(0, P.v);
-    const want = steer * (5 + P.v * 0.22) * X.grip;
-    P.lat += (want - P.lat) * Math.min(1, (P.slip > 0 ? 1.2 : 10 * X.grip) * dt);
+    // drifting locks the turn direction: steering into it turns hard, counter-steering drifts slowly back out
+    const want = (P.drift ? (P.drift * 0.5 + steer * 0.6) * (1 + 0.35 * X.drift) : steer) * (5 + P.v * 0.22) * X.grip;
+    P.lat += (want - P.lat) * Math.min(1, (P.slip > 0 ? 1.2 : 10 * X.grip * st.terr.grip * (P.air ? 0.25 : 1)) * dt);
     if (P.slip > 0) { P.slip -= dt; P.lat += P.slipDir * 6 * dt; }
     P.x += P.lat * dt;
     const lim = W / 2 + 5; if (Math.abs(P.x) > lim) { P.x = Math.sign(P.x) * lim; P.lat = 0; }
-    P.s += P.v * dt;
+    const s1 = P.s + P.v * dt;
+    // jump: ride up a ramp, fly off its top, land straight (little sideways speed) for a boost
+    if (P.air) {
+      P.y += P.vy * dt; P.vy -= 25 * dt;
+      if (P.y <= 0) {
+        P.y = 0; P.vy = 0; P.air = false;
+        // clean landing = little sideways speed and on the road
+        if (Math.abs(P.lat) < TECH.jump.tilt && Math.abs(P.x) < W / 2) { P.mt = Math.max(P.mt, TECH.jump.boost); tech('jump', 2); msg('착지 성공!', true); }
+        else { P.v *= 0.85; shake = 0.3; msg('쿵! 삐뚤게 착지', true); }
+      }
+    } else {
+      const r = Math.abs(P.x) < W / 2 && st.ramps.find(r0 => s1 > r0 && P.s < r0 + 6);
+      P.y = r !== undefined && r !== false ? clamp((s1 - r) / 6, 0, 1) * 1.2 : 0;
+      if (P.y > 0 && s1 >= r + 6) { P.air = true; P.y = 1.2; P.vy = TECH.jump.lift * clamp(P.v / X.top, 0.5, 1.3); }
+    }
+    P.s = s1;
   }
   P.inv = Math.max(0, P.inv - dt);
-  placeAt(P.mesh, P.s, P.x, -P.lat * 0.04);
+  placeAt(P.mesh, P.s, P.x, -P.lat * 0.04 - P.drift * 0.35);
+  P.mesh.position.y = P.y; P.mesh.rotation.x = P.air ? clamp(P.vy * 0.03, -0.3, 0.3) : P.y > 0 ? 0.2 : 0;
+  for (const m of P.sparks) { m.visible = P.drL > 0; if (m.visible) { sparkMat.color.setHex(SPARK[P.drL]); m.scale.z = 0.6 + Math.random() * 0.8; } }
   spin(P.mesh, P.v * dt);
 
+  let drafting = false;
   for (const r of st.racers) {
     const gap = P.s - r.s, rb = r.boss ? clamp(1 + gap / 200, 0.96, 1.25) : clamp(1 + gap / 300, 0.97, 1.16);
     if (live) { r.v += (r.top * rb - r.v) * Math.min(1, dt * 0.6); r.s += r.v * dt; }
     r.t -= dt; if (r.t <= 0) { r.t = 2 + st.rng() * 3; r.lane = (st.rng() * 2 - 1) * (W / 2 - 1.6); }
     r.x += (r.lane - r.x) * Math.min(1, dt * 1.2);
     placeAt(r.mesh, r.s, r.x, (r.x - r.lane) * 0.04); spin(r.mesh, r.v * dt);
+    const rr = st.ramps.find(r0 => r.s > r0 && r.s < r0 + 6); r.mesh.position.y = rr === undefined ? 0 : (r.s - rr) / 6 * 1.2;
+    if (live && P.v > 20 && r.s - P.s > 3 && r.s - P.s < TECH.slip.dist && Math.abs(r.x - P.x) < 2) drafting = true;
     if (r.boss && live && r.s > P.s + 12 && r.s < st.L - 25 && (r.trick -= dt) <= 0) {
       r.trick = Math.max(0.6, 2.3 - st.region * 0.3);
       addObs(REGIONS[st.region].boss.trick, r.s - 4, r.x);
@@ -592,6 +665,11 @@ function update(dt) {
       hit(4, 0.95);
     }
   }
+  if (drafting && live) { // slipstream: right behind a rival = more top speed + nitro refill
+    if (P.dft < 0.6 && P.dft + dt >= 0.6) { tech('slip', 1); msg('슬립스트림!', true); }
+    P.dft += dt; P.n = Math.min(X.nCap, P.n + TECH.slip.nitro * dt);
+  } else P.dft = 0;
+  P.sand = false;
   for (const o of st.obs) {
     if (!o.alive) continue;
     const d = o.s - P.s;
@@ -599,10 +677,15 @@ function update(dt) {
     if (o.type === 'rock') { if (d < 75 && o.y > 0.9) { o.y = Math.max(0.9, o.y - 28 * dt); o.rock.rotation.x += dt * 4; } o.rock.position.y = o.y; }
     if (o.type === 'car' && d < 170) { o.s -= o.v * dt; placeAt(o.mesh, o.s, o.x, Math.PI); spin(o.mesh, o.v * dt); }
     if (Math.abs(o.s - P.s) < o.len + 2 && Math.abs(o.x - P.x) < o.w + 0.9) {
-      if (o.type === 'rock' && o.y > 2) continue;
+      if (o.type === 'sand') { P.sand = !P.air; continue; }
+      if ((o.type === 'rock' && o.y > 2) || P.y > 1) continue; // still falling / flying over it
       if (o.type === 'ice' || o.type === 'oil') { if (P.slip <= 0) { P.slip = 1.1; P.slipDir = st.rng() < 0.5 ? -1 : 1; msg('미끄러져요!', true); } continue; }
-      hit(o.dmg, 0.55);
+      o.hit = true; hit(o.dmg, 0.55);
       if (o.type !== 'pothole') { o.alive = false; o.mesh.visible = false; }
+    } else if (live && !o.near && !o.hit && o.dmg > 0 && d < -(o.len + 1)) { // passed it: close enough = near miss
+      o.near = true; // only counts if it was passed this frame (not skipped over by a jump of position)
+      if (d > -(o.len + 1) - (P.v + (o.v || 0)) * dt - 0.5)
+      if (Math.abs(o.x - P.x) < o.w + 0.9 + TECH.near.gap && P.y <= 1) { P.n = Math.min(X.nCap, P.n + TECH.near.nitro); tech('near', 1); msg('아슬아슬! 니트로+', true); }
     }
   }
   const rad = 1.6 + (sk.t > 0 && sd.type === 'magnet' ? sd.pow : 0);
@@ -619,6 +702,8 @@ function update(dt) {
   }
   hud();
 }
+// skill moves count toward the stage grade (S/A/B)
+function tech(kind, pts) { const st = G.stage; st.tech[kind]++; st.pts += pts; }
 function spin(car, dist) { for (const w of car.userData.wheels) w.rotation.x -= dist / 0.5; }
 function hit(dmg, slow) {
   const st = G.stage, P = st.P;
@@ -651,6 +736,7 @@ function hud() {
   setTxt('#spd', `${Math.round(P.v * 4)} km/h  🪙 ${st.got}`);
   setTxt('#skillTxt', `${ic} ${sk.t > 0 ? `${nm} ${Math.ceil(sk.t)}초` : sk.cd > 0 ? `${Math.ceil(sk.cd)}초 뒤` : nm}`);
   $('#skill').className = sk.t > 0 ? 'act' : sk.cd > 0 ? 'cool' : '';
+  const tip = st.i === 0 && st.live < 12; if ($('#tip').hidden === tip) $('#tip').hidden = !tip; // first stage: how to use the new moves
   if (st.type === 'obs') { const t = Math.ceil(st.time); setTxt('#goal', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`); $('#goal').classList.toggle('warn', st.time < 10); }
   else { const place = 1 + st.racers.filter(r => r.s > P.s).length; setTxt('#goal', `${place}/${st.racers.length + 1}등`); $('#goal').classList.toggle('warn', place > (st.type === 'boss' ? 1 : STARS.race1)); }
 }
@@ -663,6 +749,7 @@ function show(html, look = '') { scr.innerHTML = html; scr.className = html ? 'o
 function setState(s) {
   G.state = s; G.paused = false;
   $('#hud').hidden = $('#skill').hidden = !(s === 'play');
+  $('#tip').hidden = true;
   $('#touch').hidden = !(s === 'play' && touchMode);
   setViewOffset();
   music(trackFor(s));
@@ -746,7 +833,7 @@ function toGarage() {
   show(`<div class="garage"><div class="gbar">${back('menu', '◀ 메뉴')}${coinChip()}</div>
     <section class="sheet panel"><div class="tabbody">
       <div class="row2" style="justify-content:flex-start"><h3 style="margin:0;font-size:22px">${c.nm}</h3><span class="rar r${c.rar}">${RAR[c.rar]}</span><b>${starTxt(o.star, 5)}</b><b>Lv.${o.lv} / ${GROW.maxLevel}</b></div>
-      <div class="cstats"><div>속도<b>${Math.round(X.spd)}</b></div><div>가속<b>${X.acc.toFixed(1)}</b></div><div>핸들링<b>${Math.round(X.grip * 100)}</b></div><div>내구도<b>${X.hp}</b></div><div>니트로<b>${Math.round(X.nCap)}</b></div></div>
+      <div class="cstats"><div>속도<b>${Math.round(X.spd)}</b></div><div>가속<b>${X.acc.toFixed(1)}</b></div><div>핸들링<b>${Math.round(X.grip * 100)}</b></div><div>내구도<b>${X.hp}</b></div><div>니트로<b>${Math.round(X.nCap)}</b></div><div>드리프트<b>${Math.round(c.drift * 100)}</b></div></div>
       <p class="sk">스킬 ${SKILL[c.skill.type].join(' ')}: ${skillDesc(c.skill)}</p>
       <p class="muted">${o.star >= 5 ? '★5 최고 돌파' : `조각 ${o.shards} / ${need} · 같은 차를 또 뽑으면 조각이 모여 ★이 올라가요`}</p>
       ${max ? '<button class="btn" disabled>최고 레벨</button>' : `<button class="btn" data-act="up" ${S.coins < cost ? 'disabled' : ''}>레벨업 🪙 ${cost}</button>`}
@@ -815,14 +902,20 @@ function toIntro(i) {
   const rule = st.type === 'race' ? `${STARS.race3}등 ★★★ · ${STARS.race2}등 ★★ · ${STARS.race1}등 ★`
     : st.type === 'obs' ? `남은 시간 ${Math.round(STARS.obs3 * 100)}% 이상 ★★★ · ${Math.round(STARS.obs2 * 100)}% 이상 ★★ · 통과 ★`
     : `HP ${Math.round(STARS.boss3 * 100)}% 이상 ★★★ · ${Math.round(STARS.boss2 * 100)}% 이상 ★★ · 이기면 ★`;
-  const how = touchMode ? '왼쪽 버튼으로 방향, 오른쪽 버튼으로 브레이크와 니트로, 가운데 버튼으로 스킬. 가속은 자동이에요.' : '방향키나 WASD로 운전, 스페이스로 니트로, Q로 스킬, Esc로 일시정지.';
+  const how = touchMode ? '왼쪽 버튼으로 방향, 오른쪽 버튼으로 브레이크와 니트로, 가운데 버튼으로 스킬. 가속은 자동이에요. 브레이크를 누른 채 방향을 틀면 드리프트, 떼면 부스트!'
+    : '방향키나 WASD로 운전, 스페이스로 니트로, Q로 스킬, Esc로 일시정지. Shift(또는 ↓)를 누른 채 방향을 틀면 드리프트, 떼면 부스트!';
   show(`<div class="center"><div class="panel box"><div class="lead"><p class="muted">${R.name}</p><div class="stageno">${st.region + 1}-${st.k + 1}</div>
     <span class="badge ${st.type}">${TYPE_NAME[st.type]}</span><span class="bigstar" aria-label="최고 별 ${best}개">${starTxt(best)}</span></div><div class="rest"><p class="goal">${goal}</p>
-    <p class="muted">${rule}</p>
+    <p class="muted">${rule}<br>기술 점수 ${TECH.grade.S}점 S등급 · ${TECH.grade.A}점 A등급</p>
     <div class="stats"><span>내 차</span><b>${carOf(S.sel).nm}</b><span>HP</span><b>${st.stats.maxHp}</b></div>
     <button class="btn big" data-act="go" autofocus>출발</button>${back('map', '◀ 지도로')}<p class="muted">${how}</p></div></div></div>`, 'dark');
 }
-function go() { landscapeLock(); setState('play'); show(''); G.stage.count = 3; G.stage.lastN = 0; hud(); }
+function go() {
+  landscapeLock(); setState('play'); show(''); G.stage.count = 3; G.stage.lastN = 0;
+  $('#tip').textContent = touchMode ? '🔥 브레이크 누른 채 ◀▶ = 드리프트, 떼면 부스트 · ⏱ \'출발!\' 직전에 니트로 = 출발 부스트'
+    : '🔥 Shift(↓) 누른 채 방향키 = 드리프트, 떼면 부스트 · ⏱ \'출발!\' 직전에 ↑ = 출발 부스트 · 🟨 점프대는 똑바로 착지';
+  hud();
+}
 // stage end: stars from the data's rules, coins = road coins + first clear or replay bonus + bonus for each new star
 function finish(ok, place, reason = '') {
   const st = G.stage, id = ALL[st.i].id, old = S.stars[id] || 0;
@@ -833,22 +926,28 @@ function finish(ok, place, reason = '') {
       : st.type === 'obs' ? (f >= STARS.obs3 ? 3 : f >= STARS.obs2 ? 2 : 1) : (f >= STARS.boss3 ? 3 : f >= STARS.boss2 ? 2 : 1);
   }
   const road = st.got * ECO.pickup, first = ok && !old ? ECO.firstClear + ECO.firstPerStage * st.i : 0, replay = ok && old ? ECO.replay : 0, starB = Math.max(0, stars - old) * ECO.perStar;
-  S.coins += road + first + replay + starB;
+  // grade (separate from stars): points from drifts, start boost, slipstream, near misses, clean landings
+  const GR = TECH.grade, grade = ok ? (st.pts >= GR.S ? 'S' : st.pts >= GR.A ? 'A' : 'B') : '', gradeB = grade ? Math.max(0, GR['coin' + grade]) : 0;
+  const T = st.tech, techTxt = [T.drift && `드리프트 ${T.drift}`, T.start && '출발 부스트', T.slip && `슬립스트림 ${T.slip}`, T.near && `아슬아슬 ${T.near}`, T.jump && `착지 ${T.jump}`].filter(Boolean).join(' · ') || '기술 없음';
+  G.last = { ok, stars, grade, gradeB, pts: st.pts, tech: { ...T } };
+  S.coins += road + first + replay + starB + gradeB;
   if (stars > old) S.stars[id] = stars;
   save();
   setState('result');
   const nx = ALL[st.i + 1], lastWin = ok && !nx;
   const line = (k, v) => v ? `<span>${k}</span><b>🪙 ${v}</b>` : '';
-  show(`<div class="center"><div class="panel box"><div class="lead"><p class="big-word">${ok ? (st.type === 'boss' ? '보스 격파!' : '통과!') : '실패'}</p><span class="bigstar" aria-label="별 ${stars}개">${starTxt(stars)}</span></div>
+  show(`<div class="center"><div class="panel box"><div class="lead"><p class="big-word">${ok ? (st.type === 'boss' ? '보스 격파!' : '통과!') : '실패'}</p><span class="bigstar" aria-label="별 ${stars}개">${starTxt(stars)}</span>
+    ${grade ? `<div class="row2"><span class="grade g${grade}" aria-label="등급 ${grade}">${grade}</span><span class="muted">기술 점수 ${st.pts}</span></div>` : ''}</div>
     <div class="rest">${ok ? '' : `<p class="goal">${reason}</p>`}${lastWin ? `<p class="goal">${D.title.win}</p>` : ''}
     <div class="stats">${place ? `<span>순위</span><b>${place}등</b>` : st.type === 'obs' ? `<span>남은 시간</span><b>${Math.ceil(st.time)}초</b>` : ''}
-      ${line('주운 코인', road)}${line('처음 깬 보너스', first)}${line('다시 깬 보상', replay)}${line('새 별 보너스', starB)}<span>합계</span><b>🪙 ${road + first + replay + starB}</b></div>
+      ${line('주운 코인', road)}${line('처음 깬 보너스', first)}${line('다시 깬 보상', replay)}${line('새 별 보너스', starB)}${line(`등급 ${grade} 보너스`, gradeB)}<span>합계</span><b>🪙 ${road + first + replay + starB + gradeB}</b></div>
+    ${ok ? `<p class="muted">${techTxt}</p>` : ''}
     ${ok && nx && nx.region !== st.region && !old ? `<p class="goal">${REGIONS[nx.region].name} 지역이 열렸어요.</p>` : ''}
     <div class="row2">${ok && nx ? `<button class="btn big" data-act="intro" data-v="${nx.i}" autofocus>다음 구간 ▶</button>` : ''}<button class="btn ${ok && nx ? '' : 'big'}" data-act="intro" data-v="${st.i}" ${ok && nx ? '' : 'autofocus'}>다시 하기</button>${back('map', '지도로')}</div></div></div></div>`, 'dark');
 }
 function pause(on) {
   if (G.state !== 'play') return;
-  G.paused = on; $('#touch').hidden = on || !touchMode; $('#skill').hidden = on;
+  G.paused = on; $('#touch').hidden = on || !touchMode; $('#skill').hidden = on; if (on) $('#tip').hidden = true;
   for (const k in K) K[k] = false;
   show(on ? `<div class="center"><div class="panel box"><p class="big-word">일시정지</p>${volUI()}<button class="btn big" data-act="resume" autofocus>계속 달리기</button><button class="btn red" data-act="quit">포기하기</button></div></div>` : '');
 }
@@ -929,6 +1028,12 @@ window.__game = {
   menu: toMenu, intro: toIntro, go, skill: useSkill, hit: d => hit(d, 0.55),
   // teleport to the finish line with every rival behind: the next frame ends the stage normally
   finish: () => { const st = G.stage; for (const r of st.racers) r.s = Math.min(r.s, 0); st.P.s = st.L + 0.5; },
+  tech: () => TECH, last: () => G.last, terrain: () => REGIONS.map(R => R.terrain),
+  obs: () => G.stage.obs.map(o => ({ type: o.type, s: o.s, x: o.x, w: o.w, len: o.len, alive: o.alive })),
+  // move the car (tests then drive it with real key presses from there)
+  rival: () => { const r = G.stage.racers.reduce((a, b) => b.s > a.s ? b : a); return { s: r.s, x: r.x, v: r.v }; },
+  place: (s, x = 0, v = 0) => { const P = G.stage.P; P.s = s; P.x = x; P.v = v; P.lat = 0; },
+  drive: () => { const st = G.stage, P = st && st.P; return P && { count: st.count, live: st.live, s: P.s, x: P.x, v: P.v, lat: P.lat, n: P.n, top: st.top, drift: P.drift, dr: P.dr, drL: P.drL, mt: P.mt, stall: P.stall, y: P.y, air: P.air, dft: P.dft, sand: P.sand, pts: st.pts, tech: { ...st.tech }, ramps: st.ramps, spark: P.sparks[0].visible ? '#' + sparkMat.color.getHexString() : '' }; },
   info: () => { const st = G.stage; return { state: G.state, paused: G.paused, i: st && st.i, type: st && st.type, region: st && st.region, s: st && st.P.s, v: st && st.P.v, hp: st && st.hp, maxHp: st && st.stats.maxHp, top: st && st.top, got: st && st.got, sk: st && { ...st.sk, type: st.skill.type }, save: JSON.parse(JSON.stringify(S)) }; },
   // number of distinct colours on a 16x16 grid of the rendered frame (blank canvas = 1)
   colors: () => { renderer.render(scene, camera); const gl = renderer.getContext(), px = new Uint8Array(4), seen = new Set(); for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { gl.readPixels(Math.floor(gl.drawingBufferWidth * (i + 0.5) / 16), Math.floor(gl.drawingBufferHeight * (j + 0.5) / 16), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); seen.add(px.join()); } return seen.size; },

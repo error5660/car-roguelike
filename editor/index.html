@@ -218,6 +218,33 @@ function updateTop() {
   $('#undo').disabled = !hist.length; $('#redo').disabled = !fut.length;
 }
 
+/* ---------- skill-driving numbers: a file published before they existed gets these defaults (same as the game's) ---------- */
+const TECH_DEF = {
+  drift: { minSpd: 15, t1: 0.7, t2: 1.4, t3: 2.2, b1: 0.5, b2: 0.9, b3: 1.4, pow: 1.25 },
+  start: { win: 0.4, boost: 1.2, stall: 1 }, slip: { dist: 14, pow: 1.08, nitro: 14 }, near: { gap: 1.5, nitro: 15 },
+  jump: { n: 2, lift: 9, tilt: 3, boost: 0.8 }, grade: { S: 12, A: 6, coinS: 30, coinA: 15, coinB: 0 },
+};
+function fill(d) {
+  if (!d || !d.rules) return d;
+  for (const b in TECH_DEF) { const o = d.rules[b] = d.rules[b] && typeof d.rules[b] === 'object' ? d.rules[b] : {}; for (const f in TECH_DEF[b]) if (!Number.isFinite(o[f])) o[f] = TECH_DEF[b][f]; }
+  (d.regions || []).forEach(R => { const t = R.terrain = R.terrain && typeof R.terrain === 'object' ? R.terrain : {}; if (!Number.isFinite(t.sand)) t.sand = 0; if (!Number.isFinite(t.grip)) t.grip = 1; });
+  (d.cars || []).forEach(c => { if (!Number.isFinite(c.drift)) c.drift = 1; });
+  return d;
+}
+// [path under rules, label, min, max, step, scale, help]: the same list draws the inputs and checks the values
+const TECH_F = [
+  ['drift.t1', '드리프트 1단계(파랑)까지 (초)', 0.1, 10, 0.1], ['drift.t2', '드리프트 2단계(주황)까지 (초)', 0.1, 10, 0.1], ['drift.t3', '드리프트 3단계(보라)까지 (초)', 0.1, 10, 0.1],
+  ['drift.b1', '1단계 부스트 시간 (초)', 0, 5, 0.1], ['drift.b2', '2단계 부스트 시간 (초)', 0, 5, 0.1], ['drift.b3', '3단계 부스트 시간 (초)', 0, 5, 0.1],
+  ['drift.pow', '부스트 중 최고 속도 (%)', 100, 200, 1, 100, '100이면 빨라지지 않아요'], ['drift.minSpd', '드리프트가 되는 최소 속도', 0, 60, 1],
+  ['start.win', '출발 부스트: 출발 몇 초 전부터 누르면', 0.05, 3, 0.05, 1, '이보다 일찍 누르면 엔진이 헛돌아요'], ['start.boost', '출발 부스트 시간 (초)', 0, 5, 0.1], ['start.stall', '엔진 헛도는 시간 (초)', 0, 5, 0.1],
+  ['slip.dist', '슬립스트림: 앞차와의 거리', 4, 40, 1], ['slip.pow', '슬립스트림 최고 속도 (%)', 100, 150, 1, 100], ['slip.nitro', '슬립스트림 니트로 충전 (1초에)', 0, 100, 1],
+  ['near.gap', '아슬아슬: 스치는 거리', 0.2, 5, 0.1], ['near.nitro', '아슬아슬 니트로 충전', 0, 100, 1],
+  ['jump.n', '구간마다 점프대 수', 0, 6, 1], ['jump.lift', '점프 힘', 2, 20, 0.5], ['jump.tilt', '착지 성공 기준 (클수록 쉬움)', 0.5, 15, 0.5], ['jump.boost', '착지 성공 부스트 시간 (초)', 0, 5, 0.1],
+  ['grade.S', 'S 등급: 기술 점수 몇 점 이상', 1, 100], ['grade.A', 'A 등급: 기술 점수 몇 점 이상', 1, 100],
+  ['grade.coinS', 'S 등급 보너스 코인', 0, 500, 5], ['grade.coinA', 'A 등급 보너스 코인', 0, 500, 5], ['grade.coinB', 'B 등급 보너스 코인', 0, 500, 5],
+];
+const techInputs = grade => TECH_F.filter(f => f[0].startsWith('grade.') === grade).map(([p, l, min, max, step = 1, sc = 1, h = '']) => fNum(l, 'rules.' + p, min, max, step, h, sc)).join('');
+
 /* ---------- validation (must pass before publishing) ---------- */
 const isColor = v => /^#[0-9a-f]{6}$/i.test(v || '');
 function validate(d = D) {
@@ -301,6 +328,12 @@ function validate(d = D) {
   ['race', 'obs', 'boss'].forEach(k => num(R.len[k], `${TYPES.find(t => t[0] === k)[1]} 길이`, 200, 5000));
   num(R.timeBase, '장애물 기본 여유 시간', -60, 120);
   OBS.forEach(([k, n]) => num(d.damage[k], `${n} 피해량`, 0, 1000));
+  // skill-driving numbers are optional (older files): check only what is there
+  TECH_F.forEach(([p, l, min, max, , sc = 1]) => { const v = get(p, R); if (v !== undefined) num(v, l, min / sc, max / sc); });
+  if (R.drift && !(R.drift.t1 <= R.drift.t2 && R.drift.t2 <= R.drift.t3)) E.push('드리프트 단계 시간: 1단계 ≤ 2단계 ≤ 3단계여야 해요.');
+  if (R.grade && R.grade.A > R.grade.S) E.push('등급 기준: A 점수가 S 점수보다 클 수 없어요.');
+  d.regions.forEach((Rg, i) => { if (Rg.terrain) { num(Rg.terrain.sand, `지역 ${i + 1} 모래 감속`, 0, 0.9); num(Rg.terrain.grip, `지역 ${i + 1} 도로 접지`, 0.2, 2); } });
+  d.cars.forEach((c, i) => { if (c.drift !== undefined) num(c.drift, `차 ${i + 1}(${c.nm || '이름 없음'}) 드리프트`, 0.3, 3); });
   ['title', 'garage', 'result'].forEach(k => song(d.music[k], { title: '타이틀 음악', garage: '차고 음악', result: '결과 화면 음악' }[k]));
   d.music.tracks.forEach(t => {
     name(t.name, '음악');
@@ -327,8 +360,8 @@ const skillName = t => (SKILLS.find(s => s[0] === t) || ['', '?'])[1].split(' ('
 
 /* ---------- templates for new things ---------- */
 const TPL = {
-  region: () => ({ name: '새 지역', sky: '#c7e6ff', ground: '#7fbf6a', road: '#4a4f66', scenery: 'city', hazard: 'oil', boss: { name: '새 보스', trick: 'cone', body: 'sports', c: '#ff5a4e', a: '#ffffff', desc: '뒤로 고깔을 떨어뜨려요.' }, music: { normal: '', boss: '' }, map: { mode: 'random', seed: Math.floor(Math.random() * 1e6), stages: [] } }),
-  car: () => ({ id: uid('car'), nm: '새 차', rar: 0, body: 'sports', c: '#ff7ab6', a: '#ffffff', st: { spd: 130, acc: 13, grip: 1, hp: 100, nCap: 100 }, skill: { type: 'boost', cd: 18, dur: 5, pow: 0.25, heal: 0 } }),
+  region: () => ({ name: '새 지역', sky: '#c7e6ff', ground: '#7fbf6a', road: '#4a4f66', scenery: 'city', hazard: 'oil', terrain: { sand: 0, grip: 1 }, boss: { name: '새 보스', trick: 'cone', body: 'sports', c: '#ff5a4e', a: '#ffffff', desc: '뒤로 고깔을 떨어뜨려요.' }, music: { normal: '', boss: '' }, map: { mode: 'random', seed: Math.floor(Math.random() * 1e6), stages: [] } }),
+  car: () => ({ id: uid('car'), nm: '새 차', rar: 0, body: 'sports', c: '#ff7ab6', a: '#ffffff', st: { spd: 130, acc: 13, grip: 1, hp: 100, nCap: 100 }, drift: 1, skill: { type: 'boost', cd: 18, dur: 5, pow: 0.25, heal: 0 } }),
   stage: (b) => stageOf(D.regions[+b.dataset.r], 'race'),
 };
 function stageOf(R, type) {
@@ -344,7 +377,8 @@ const VIEWS = {
     ${D.regions.map((R, i) => `<section class="card">
       <div class="rhead"><div class="thumb" style="background:linear-gradient(${R.sky} 50%,${R.ground} 50%)"></div><h3><span data-show="regions.${i}.name">${esc(R.name)}</span><small>${i + 1}번째 지역 · 마지막에 보스</small></h3>${tools('regions.' + i, D.regions.length > 1)}</div>
       <div class="grid">${fText('지역 이름', `regions.${i}.name`)}${fSel('풍경', `regions.${i}.scenery`, SCENERY, '길가에 놓이는 건물·나무 모양')}${fSel('지역 특수 장애물', `regions.${i}.hazard`, HAZARD, '무작위 장애물 구간에 섞여 나와요')}
-        ${fColor('하늘 색', `regions.${i}.sky`)}${fColor('땅 색', `regions.${i}.ground`)}${fColor('도로 색', `regions.${i}.road`)}</div>
+        ${fColor('하늘 색', `regions.${i}.sky`)}${fColor('땅 색', `regions.${i}.ground`)}${fColor('도로 색', `regions.${i}.road`)}
+        ${fNum('모래 구간 감속 (%)', `regions.${i}.terrain.sand`, 0, 90, 5, '0이면 모래 구간이 없어요', 100)}${fNum('도로 접지 (100 = 보통)', `regions.${i}.terrain.grip`, 20, 200, 5, '낮을수록 미끄러워요', 100)}</div>
       <h4>보스</h4>
       <div class="grid">${fText('보스 이름', `regions.${i}.boss.name`)}${fText('보스 설명', `regions.${i}.boss.desc`, '보스전 출발 전에 보여요')}${fSel('보스 차 종류', `regions.${i}.boss.body`, Object.entries(D.bodies).map(([k, b]) => [k, b.nm]))}
         ${fSel('보스 기술', `regions.${i}.boss.trick`, TRICKS, '보스가 달리면서 뒤로 떨어뜨려요')}${fColor('보스 차 색', `regions.${i}.boss.c`)}${fColor('보스 포인트 색', `regions.${i}.boss.a`)}</div>
@@ -362,6 +396,8 @@ const VIEWS = {
     <section class="card"><h3>처음 시작</h3><div class="grid" style="margin-top:12px">${fSel('시작 차 (일반 등급)', 'economy.startCar', D.cars.filter(c => c.rar === 0).map(c => [c.id, c.nm]))}${fNum('시작 코인', 'economy.startCoins', 0, 3000, 10)}</div></section>
     <section class="card"><h3>구간 보상 (코인)</h3><p class="lead">처음 깨면 [첫 보상 + 구간 번호 × 늘어나는 양], 다시 깨면 [다시 깬 보상]. 별이 늘면 늘어난 별 × [별 보너스]를 더 줘요.</p>
       <div class="grid" style="margin-top:12px">${fNum('길에서 줍는 코인 1개 값', 'economy.pickup', 0, 10)}${fNum('처음 깬 보상', 'economy.firstClear', 0, 500, 5)}${fNum('뒤 구간일수록 더 주는 양', 'economy.firstPerStage', 0, 100)}${fNum('다시 깬 보상', 'economy.replay', 0, 200)}${fNum('별 하나당 보너스', 'economy.perStar', 0, 200)}</div></section>
+    <section class="card"><h3>기술 등급 (S/A/B)</h3><p class="lead">별과 따로 매겨요. 드리프트 부스트 1~3점, 출발 부스트 2점, 점프 착지 2점, 슬립스트림·아슬아슬 1점씩. 구간을 깰 때마다 등급 보너스를 줘요.</p>
+      <div class="grid" style="margin-top:12px">${techInputs(true)}</div></section>
     <section class="card"><h3>매일 접속 보상</h3><p class="lead">기기 날짜로 하루 한 번. 연속으로 들어오면 하루마다 조금씩 늘고, 최대치에서 멈춰요.</p>
       <div class="grid" style="margin-top:12px">${fNum('첫날 코인', 'economy.dailyBase', 0, 500, 5)}${fNum('연속 하루마다 더 주는 코인', 'economy.dailyStep', 0, 100)}${fNum('최대 코인', 'economy.dailyMax', 0, 1000, 5)}</div></section>
     <section class="card"><h3>별 기준</h3><div class="grid" style="margin-top:12px">
@@ -379,7 +415,9 @@ const VIEWS = {
     <section class="card"><h3>차체 이름</h3><div class="grid" style="margin-top:12px">${Object.keys(D.bodies).map(k => fText(k === 'sports' ? '스포츠카 모양' : k === 'truck' ? '트럭 모양' : '버기 모양', `bodies.${k}.nm`)).join('')}</div></section>
     <section class="card"><h3>기본 규칙</h3>
       <div class="grid" style="margin-top:12px">${fNum('경주 구간 길이', 'rules.len.race', 300, 3000, 50)}${fNum('장애물 구간 길이', 'rules.len.obs', 300, 3000, 50)}${fNum('보스 구간 길이', 'rules.len.boss', 300, 3000, 50)}
-        ${fNum('장애물 구간 여유 시간 (초)', 'rules.timeBase', -20, 60, 1, '길이로 정한 시간에 더해져요')}</div></section>`; },
+        ${fNum('장애물 구간 여유 시간 (초)', 'rules.timeBase', -20, 60, 1, '길이로 정한 시간에 더해져요')}</div></section>
+    <section class="card"><h3>운전 기술</h3><p class="lead">드리프트(브레이크+방향, 오래 할수록 파랑→주황→보라), 출발 부스트, 슬립스트림(앞차 바로 뒤), 아슬아슬하게 피하기, 점프대 착지.</p>
+      <div class="grid" style="margin-top:12px">${techInputs(false)}</div></section>`; },
 
   map: () => `
     <p class="lead">지역마다 구간 구성을 정해요. [무작위]는 구간 1~4가 경주·장애물 중 하나(둘 다 꼭 들어감)이고 5번째가 보스전이에요. 무작위 결과는 지역마다 한 번 정해져서 바뀌지 않아요.</p>
@@ -431,7 +469,7 @@ const VIEWS = {
 };
 const EDITS = {
   car: p => { const c = get(p), t = c.skill.type, q = p + '.skill'; return [c.nm || '차', `<div class="grid">${fText('차 이름', p + '.nm')}${fSel('희귀도', p + '.rar', RAR.map((n, i) => [i, n]), '뽑기 확률은 뽑기·보상 탭에서', true)}${fSel('차체 모양', p + '.body', Object.entries(D.bodies).map(([k, b]) => [k, b.nm]))}${fColor('차 색', p + '.c')}${fColor('포인트 색', p + '.a')}</div>
-    <h4>기본 능력치 (레벨 1, ★1)</h4><div class="grid">${STATS.map(([k, n, min, max, step, sc]) => fNum(n, `${p}.st.${k}`, min, max, step, '', sc || 1)).join('')}</div>
+    <h4>기본 능력치 (레벨 1, ★1)</h4><div class="grid">${STATS.map(([k, n, min, max, step, sc]) => fNum(n, `${p}.st.${k}`, min, max, step, '', sc || 1)).join('')}${fNum('드리프트 (100 = 보통)', p + '.drift', 30, 300, 5, '높을수록 드리프트 단계가 빨리 차고 더 잘 돌아요', 100)}</div>
     <h4>고유 스킬</h4><div class="grid">${fSel('스킬 종류', q + '.type', SKILLS, '', true)}${fNum('다시 쓰기까지 (초)', q + '.cd', 1, 120)}${fNum(t === 'shield' ? '방어막 유지 시간 (초)' : '지속 시간 (초)', q + '.dur', 1, 60)}
       ${t === 'boost' ? fNum('속도 증가 (%)', q + '.pow', 0, 200, 5, '', 100) : t === 'magnet' ? fNum('코인 끌어오는 거리', q + '.pow', 0, 30) + fNum('HP 회복', q + '.heal', 0, 200) : ''}</div>
     <div class="row">${tools(p, D.cars.length > 1)}</div>`]; },
@@ -537,7 +575,7 @@ const ACT = {
       const v = validate(old);
       if (v.E.length) return ask('되돌릴 수 없어요', `<p>그 버전에 문제가 있어요:</p><ul>${v.E.slice(0, 5).map(e => `<li>${esc(e)}</li>`).join('')}</ul>`, null, '확인');
       if (!await ask('이 버전으로 되돌릴까요?', `<p><b>${esc(h.date)}</b> 버전<br>${esc(h.msg)}</p><p>게임이 그때 상태로 돌아가요. 지금 편집 중인 초안은 사라져요.</p>`, '되돌리기')) return;
-      await push(text, `게임 되돌리기: ${h.date} 버전으로 복원`, { force: true }, () => { snap(true); D = old; });
+      await push(text, `게임 되돌리기: ${h.date} 버전으로 복원`, { force: true }, () => { snap(true); D = fill(old); });
     } catch (e) { await ask('되돌리지 못했어요', `<p>${esc(errText(e))}</p><p>아무것도 바뀌지 않았어요.</p>`, null, '확인'); }
   },
   publish: async () => {
@@ -665,7 +703,7 @@ async function push(text, message, opts, onOk) {
     return ask('게시하지 못했어요', `<p>${esc(errText(e))}</p><p>걱정 마세요. 아무것도 반쯤 올라가지 않았어요. 초안도 그대로 있어요.</p>`, null, '확인');
   }
   if (onOk) onOk();
-  meta = { baseText: text, at: Date.now() }; BASE = JSON.parse(text); HIST = null;
+  meta = { baseText: text, at: Date.now() }; BASE = fill(JSON.parse(text)); HIST = null;
   persist(); render();
   idbKeys().then(ks => ks.forEach(k => { if (!D.music.tracks.some(t => t.file === k)) idbDel(k); })).catch(() => {});
   ask('게시했어요! 🎉', '<p>약 1분 뒤에 게임에 반영돼요. 바로 안 바뀌면 잠시 뒤 새로고침해 주세요.</p><p><a href="../" target="_blank" rel="noopener">▶ 게임 열기</a></p>', null, '확인');
@@ -682,7 +720,7 @@ async function push(text, message, opts, onOk) {
   if (draft && meta.baseText && J(draft) === J(JSON.parse(meta.baseText)) && Date.now() - (meta.at || 0) > 5 * 60e3) draft = null;
   if (draft && !Array.isArray(draft.cars)) draft = null; // a draft from the old roguelike format no longer fits
   if (!draft || !meta.baseText) { meta = { baseText: text }; draft = JSON.parse(text); }
-  D = draft; BASE = JSON.parse(meta.baseText);
+  D = fill(draft); BASE = fill(JSON.parse(meta.baseText));
   persist(); render();
 })();
 </script>
