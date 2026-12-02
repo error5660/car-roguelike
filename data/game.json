@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "title": {
+    "tag": "세 지역, 열다섯 구간. 보스를 이기면 다음 길이 열려요.",
+    "win": "세 지역의 보스를 모두 이겼어요."
+  },
+  "rules": {
+    "startHp": 100,
+    "len": { "race": 1100, "obs": 1300, "boss": 1300 },
+    "reward": { "race": 4, "obs": 5, "boss": 15, "perStage": 1 },
+    "timeBase": 8,
+    "clearHeal": 10,
+    "dropChance": 0.08
+  },
+  "upgrades": {
+    "max": 5,
+    "costBase": 8,
+    "costStep": 6,
+    "list": [
+      { "k": "eng", "nm": "엔진", "ds": "최고 속도 +3%", "per": 0.03 },
+      { "k": "body", "nm": "차체", "ds": "최대 HP +10", "per": 10 },
+      { "k": "tire", "nm": "타이어", "ds": "핸들링 +5%", "per": 0.05 },
+      { "k": "nitro", "nm": "니트로", "ds": "니트로 용량 +10%", "per": 0.1 }
+    ]
+  },
+  "itemPrice": 40,
+  "bodies": {
+    "sports": { "spd": 1.03, "hp": 0, "grip": 1, "nm": "스포츠카", "ds": "최고 속도 +3%" },
+    "truck": { "spd": 0.97, "hp": 20, "grip": 1, "nm": "트럭", "ds": "HP +20, 속도 -3%" },
+    "buggy": { "spd": 1, "hp": 0, "grip": 1.1, "nm": "버기", "ds": "핸들링 +10%" }
+  },
+  "regions": [
+    {
+      "name": "도심", "sky": "#8fd3ff", "ground": "#86b36a", "road": "#4a4f66", "scenery": "city", "hazard": "oil",
+      "boss": { "name": "버스 대장", "trick": "cone", "body": "truck", "c": "#ffb300", "a": "#1b1f3b", "desc": "뒤로 고깔을 떨어뜨려요." },
+      "music": { "normal": "", "boss": "" },
+      "map": { "mode": "random", "stages": [] }
+    },
+    {
+      "name": "사막 협곡", "sky": "#ffcf96", "ground": "#e3a35c", "road": "#6e5a48", "scenery": "desert", "hazard": "rock",
+      "boss": { "name": "모래 덤프", "trick": "barrel", "body": "truck", "c": "#b5541c", "a": "#ffd23f", "desc": "드럼통을 굴려 보내요." },
+      "music": { "normal": "", "boss": "" },
+      "map": { "mode": "random", "stages": [] }
+    },
+    {
+      "name": "설원", "sky": "#d6ecff", "ground": "#f3f7ff", "road": "#5a6580", "scenery": "snow", "hazard": "ice",
+      "boss": { "name": "서리 여왕", "trick": "ice", "body": "sports", "c": "#9ad8ff", "a": "#7b5cff", "desc": "미끄러운 빙판을 깔아요." },
+      "music": { "normal": "", "boss": "" },
+      "map": { "mode": "random", "stages": [] }
+    }
+  ],
+  "cards": [
+    { "r": 0, "ic": "🏁", "nm": "고속 기어", "ds": "최고 속도 +8%", "fx": [{ "effect": "spd", "value": 0.08 }] },
+    { "r": 0, "ic": "🦶", "nm": "가속 페달", "ds": "가속 +15%", "fx": [{ "effect": "acc", "value": 0.15 }] },
+    { "r": 0, "ic": "🛞", "nm": "접지 타이어", "ds": "핸들링 +12%", "fx": [{ "effect": "grip", "value": 0.12 }] },
+    { "r": 0, "ic": "🧱", "nm": "보강 차체", "ds": "최대 HP +20, HP 20 회복", "fx": [{ "effect": "maxhp", "value": 20 }, { "effect": "heal", "value": 20 }] },
+    { "r": 0, "ic": "🧰", "nm": "수리 키트", "ds": "HP 40 회복", "fx": [{ "effect": "heal", "value": 40 }] },
+    { "r": 1, "ic": "🧪", "nm": "니트로 탱크", "ds": "니트로 용량 +30%", "fx": [{ "effect": "nCap", "value": 0.3 }] },
+    { "r": 1, "ic": "🔋", "nm": "터보 충전기", "ds": "니트로 충전 +40%", "fx": [{ "effect": "nRegen", "value": 0.4 }] },
+    { "r": 1, "ic": "🫧", "nm": "방어막", "ds": "다음 충돌 한 번을 막아요", "fx": [{ "effect": "shield", "value": 1 }] },
+    { "r": 1, "ic": "🧲", "nm": "부품 자석", "ds": "부품 줍는 범위 +3", "fx": [{ "effect": "magnet", "value": 3 }] },
+    { "r": 1, "ic": "⏱️", "nm": "초시계", "ds": "장애물 돌파 제한 시간 +6초", "fx": [{ "effect": "time", "value": 6 }] },
+    { "r": 2, "ic": "🛡️", "nm": "장갑판", "ds": "받는 피해 -25%", "fx": [{ "effect": "armor", "value": 0.25 }] },
+    { "r": 2, "ic": "🚀", "nm": "슈퍼차저", "ds": "최고 속도 +12%, 가속 +15%", "fx": [{ "effect": "spd", "value": 0.12 }, { "effect": "acc", "value": 0.15 }] },
+    { "r": 2, "ic": "✨", "nm": "완전 정비", "ds": "최대 HP +30, HP 가득 회복", "fx": [{ "effect": "maxhp", "value": 30 }, { "effect": "healFull", "value": 0 }] }
+  ],
+  "skins": [
+    { "id": "red", "nm": "빨간 번개", "body": "sports", "c": "#ff4b3e", "a": "#ffffff" },
+    { "id": "blue", "nm": "파란 파도", "body": "sports", "c": "#2f7bff", "a": "#ffd23f" },
+    { "id": "taxi", "nm": "택시 노랑", "body": "sports", "c": "#ffd23f", "a": "#1b1f3b", "parts": 20 },
+    { "id": "buggy", "nm": "민트 버기", "body": "buggy", "c": "#3ddc97", "a": "#1b1f3b", "parts": 25 },
+    { "id": "truck", "nm": "짐꾼 트럭", "body": "truck", "c": "#ff8a3d", "a": "#ffffff", "boss": 0 },
+    { "id": "gold", "nm": "황금 버기", "body": "buggy", "c": "#f5c542", "a": "#7b5cff", "boss": 1 },
+    { "id": "frost", "nm": "얼음 트럭", "body": "truck", "c": "#bfe6ff", "a": "#2f7bff", "boss": 2 }
+  ],
+  "slots": { "front": "앞 범퍼", "engine": "엔진", "wheel": "바퀴" },
+  "items": [
+    { "id": "steel", "slot": "front", "ic": "🛡️", "nm": "강철 범퍼", "ds": "장애물 피해 -30%", "fx": [{ "effect": "obsDmg", "value": 0.3 }] },
+    { "id": "ram", "slot": "front", "ic": "🐏", "nm": "돌격 범퍼", "ds": "차와 부딪혀도 피해 없음", "fx": [{ "effect": "ram", "value": 0 }] },
+    { "id": "turbo", "slot": "engine", "ic": "⚡", "nm": "터보 엔진", "ds": "니트로 충전 +50%", "fx": [{ "effect": "nRegen", "value": 0.5 }] },
+    { "id": "tuned", "slot": "engine", "ic": "🔧", "nm": "튜닝 엔진", "ds": "최고 속도 +4%, 니트로 가득 출발", "fx": [{ "effect": "spd", "value": 0.04 }, { "effect": "nitroFull", "value": 0 }] },
+    { "id": "magwheel", "slot": "wheel", "ic": "🧲", "nm": "자석 휠", "ds": "부품 줍는 범위 +4", "fx": [{ "effect": "magnet", "value": 4 }] },
+    { "id": "spike", "slot": "wheel", "ic": "❄️", "nm": "스파이크 타이어", "ds": "빙판·기름에 안 미끄러지고 도로 밖 감속 절반", "fx": [{ "effect": "spike", "value": 0 }] }
+  ],
+  "damage": { "cone": 8, "barrel": 14, "pothole": 10, "rock": 22, "car": 22, "ice": 0, "oil": 0 },
+  "music": { "tracks": [], "title": "", "garage": "", "result": "" }
+}

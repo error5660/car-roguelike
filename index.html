@@ -118,6 +118,10 @@ button{font:inherit;color:inherit}
 #hitfx.on{opacity:1;transition:none}
 #err{position:fixed;inset:auto 16px 16px;display:none;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:14px;font-weight:700}
 
+#draftTag{position:fixed;left:50%;bottom:calc(6px + var(--sab));transform:translateX(-50%);z-index:5;background:var(--grape);color:#fff;font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;pointer-events:none}
+#draftTag[hidden]{display:none}
+.vol{display:flex;gap:10px;align-items:center}
+.vol input{width:150px;accent-color:var(--grape)}
 #rotate{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--sun);font-size:26px;font-weight:900;text-align:center;padding:24px}
 #rotate.on{display:flex}
 #rotate span{font-size:64px}
@@ -168,6 +172,7 @@ button{font:inherit;color:inherit}
 <div id="screen"></div>
 <div id="rotate" role="alert"><span aria-hidden="true">📱↻</span>가로로 돌려주세요</div>
 <div id="err">3D 그래픽을 켤 수 없어요. 다른 브라우저에서 열어 주세요.</div>
+<div id="draftTag" hidden>미리보기: 게시 전 초안</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 'use strict';
@@ -177,67 +182,42 @@ const rnd = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let touchMode = 'ontouchstart' in window || matchMedia('(pointer: coarse)').matches;
 
-/* ---------- data ---------- */
+/* ---------- data: numbers and names live in data/game.json; effect behaviour stays here (JSON names an effect id + value) ---------- */
 const W = 14; // road width
-const PER_REGION = 5;
-const REGIONS = [
-  { name: '도심', sky: 0x8fd3ff, ground: 0x86b36a, road: '#4a4f66', boss: { name: '버스 대장', trick: 'cone', body: 'truck', c: 0xffb300, a: 0x1b1f3b, desc: '뒤로 고깔을 떨어뜨려요.' } },
-  { name: '사막 협곡', sky: 0xffcf96, ground: 0xe3a35c, road: '#6e5a48', boss: { name: '모래 덤프', trick: 'barrel', body: 'truck', c: 0xb5541c, a: 0xffd23f, desc: '드럼통을 굴려 보내요.' } },
-  { name: '설원', sky: 0xd6ecff, ground: 0xf3f7ff, road: '#5a6580', boss: { name: '서리 여왕', trick: 'ice', body: 'sports', c: 0x9ad8ff, a: 0x7b5cff, desc: '미끄러운 빙판을 깔아요.' } },
-];
+const PER_REGION = 5; // stages per region in random mode
 const TYPE_NAME = { race: '경주', obs: '장애물 돌파', boss: '보스전' };
 const RARITY = ['일반', '희귀', '영웅'];
-const CARDS = [
-  { r: 0, ic: '🏁', nm: '고속 기어', ds: '최고 속도 +8%', f: m => m.spd *= 1.08 },
-  { r: 0, ic: '🦶', nm: '가속 페달', ds: '가속 +15%', f: m => m.acc *= 1.15 },
-  { r: 0, ic: '🛞', nm: '접지 타이어', ds: '핸들링 +12%', f: m => m.grip *= 1.12 },
-  { r: 0, ic: '🧱', nm: '보강 차체', ds: '최대 HP +20, HP 20 회복', f: (m, run) => { m.hpAdd += 20; run.hp += 20; } },
-  { r: 0, ic: '🧰', nm: '수리 키트', ds: 'HP 40 회복', f: (m, run) => run.hp += 40 },
-  { r: 1, ic: '🧪', nm: '니트로 탱크', ds: '니트로 용량 +30%', f: m => m.nCap *= 1.3 },
-  { r: 1, ic: '🔋', nm: '터보 충전기', ds: '니트로 충전 +40%', f: m => m.nRegen *= 1.4 },
-  { r: 1, ic: '🫧', nm: '방어막', ds: '다음 충돌 한 번을 막아요', f: (m, run) => run.shield++ },
-  { r: 1, ic: '🧲', nm: '부품 자석', ds: '부품 줍는 범위 +3', f: m => m.magnet += 3 },
-  { r: 1, ic: '⏱️', nm: '초시계', ds: '장애물 돌파 제한 시간 +6초', f: m => m.time += 6 },
-  { r: 2, ic: '🛡️', nm: '장갑판', ds: '받는 피해 -25%', f: m => m.armor = 1 - (1 - m.armor) * 0.75 },
-  { r: 2, ic: '🚀', nm: '슈퍼차저', ds: '최고 속도 +12%, 가속 +15%', f: m => { m.spd *= 1.12; m.acc *= 1.15; } },
-  { r: 2, ic: '✨', nm: '완전 정비', ds: '최대 HP +30, HP 가득 회복', f: (m, run) => { m.hpAdd += 30; run.hp = 1e9; } },
-];
-const UPS = [
-  { k: 'eng', nm: '엔진', ds: '최고 속도 +3%' },
-  { k: 'body', nm: '차체', ds: '최대 HP +10' },
-  { k: 'tire', nm: '타이어', ds: '핸들링 +5%' },
-  { k: 'nitro', nm: '니트로', ds: '니트로 용량 +10%' },
-];
-const UP_MAX = 5, upCost = lvl => 8 + lvl * 6, ITEM_PRICE = 40;
-const BODY = {
-  sports: { spd: 1.03, hp: 0, grip: 1, nm: '스포츠카', ds: '최고 속도 +3%' },
-  truck: { spd: 0.97, hp: 20, grip: 1, nm: '트럭', ds: 'HP +20, 속도 -3%' },
-  buggy: { spd: 1, hp: 0, grip: 1.1, nm: '버기', ds: '핸들링 +10%' },
+const EFFECTS = { // the editor offers only these ids
+  spd: (m, v) => m.spd *= 1 + v, acc: (m, v) => m.acc *= 1 + v, grip: (m, v) => m.grip *= 1 + v,
+  nCap: (m, v) => m.nCap *= 1 + v, nRegen: (m, v) => m.nRegen *= 1 + v,
+  maxhp: (m, v) => m.hpAdd += v, heal: (m, v, run) => run.hp += v, healFull: (m, v, run) => run.hp = 1e9, shield: (m, v, run) => run.shield += v,
+  magnet: (m, v) => m.magnet += v, time: (m, v) => m.time += v, armor: (m, v) => m.armor = 1 - (1 - m.armor) * (1 - v), obsDmg: (m, v) => m.obsMul *= 1 - v,
+  ram: m => m.ram = true, spike: m => m.spike = true, nitroFull: m => m.tuned = true,
 };
-const SKINS = [
-  { id: 'red', nm: '빨간 번개', body: 'sports', c: 0xff4b3e, a: 0xffffff },
-  { id: 'blue', nm: '파란 파도', body: 'sports', c: 0x2f7bff, a: 0xffd23f },
-  { id: 'taxi', nm: '택시 노랑', body: 'sports', c: 0xffd23f, a: 0x1b1f3b, parts: 20 },
-  { id: 'buggy', nm: '민트 버기', body: 'buggy', c: 0x3ddc97, a: 0x1b1f3b, parts: 25 },
-  { id: 'truck', nm: '짐꾼 트럭', body: 'truck', c: 0xff8a3d, a: 0xffffff, boss: 0 },
-  { id: 'gold', nm: '황금 버기', body: 'buggy', c: 0xf5c542, a: 0x7b5cff, boss: 1 },
-  { id: 'frost', nm: '얼음 트럭', body: 'truck', c: 0xbfe6ff, a: 0x2f7bff, boss: 2 },
-];
-const SLOTS = { front: '앞 범퍼', engine: '엔진', wheel: '바퀴' };
-const ITEMS = [
-  { id: 'steel', slot: 'front', ic: '🛡️', nm: '강철 범퍼', ds: '장애물 피해 -30%' },
-  { id: 'ram', slot: 'front', ic: '🐏', nm: '돌격 범퍼', ds: '차와 부딪혀도 피해 없음' },
-  { id: 'turbo', slot: 'engine', ic: '⚡', nm: '터보 엔진', ds: '니트로 충전 +50%' },
-  { id: 'tuned', slot: 'engine', ic: '🔧', nm: '튜닝 엔진', ds: '최고 속도 +4%, 니트로 가득 출발' },
-  { id: 'magwheel', slot: 'wheel', ic: '🧲', nm: '자석 휠', ds: '부품 줍는 범위 +4' },
-  { id: 'spike', slot: 'wheel', ic: '❄️', nm: '스파이크 타이어', ds: '빙판·기름에 안 미끄러지고 도로 밖 감속 절반' },
-];
+const applyFx = (fx, m, run) => { for (const f of fx || []) if (EFFECTS[f.effect]) EFFECTS[f.effect](m, +f.value || 0, run); };
+const DRAFT = new URLSearchParams(location.search).has('draft'); // ?draft=1: play the editor's unpublished draft
+let D, CFG, REGIONS, CARDS, UPS, UP_MAX, ITEM_PRICE, BODY, SKINS, SLOTS, ITEMS, MUSIC, FREE;
+const upCost = lvl => D.upgrades.costBase + lvl * D.upgrades.costStep;
+const upPer = k => UPS.find(u => u.k === k).per;
+async function loadData() {
+  if (DRAFT) { try { const d = JSON.parse(localStorage.getItem('car-editor-draft')); if (d) return d; } catch (e) { /* fall back to the published file */ } }
+  const r = await fetch('data/game.json', { cache: 'no-cache' });
+  if (!r.ok) throw new Error('data ' + r.status);
+  return r.json();
+}
+function useData(d) {
+  if (!d || !Array.isArray(d.regions) || !d.regions.length || !Array.isArray(d.cards) || d.cards.length < 3 || !Array.isArray(d.skins) || !d.skins.length || !Array.isArray(d.items) || !d.bodies || !d.upgrades || !d.rules || !d.slots) throw new Error('bad data');
+  D = d; CFG = d.rules; REGIONS = d.regions; CARDS = d.cards; UPS = d.upgrades.list; UP_MAX = d.upgrades.max; ITEM_PRICE = d.itemPrice;
+  BODY = d.bodies; SKINS = d.skins; SLOTS = d.slots; ITEMS = d.items; MUSIC = d.music || { tracks: [] };
+  for (const k in OBS) if (Number.isFinite(d.damage && d.damage[k])) OBS[k].dmg = d.damage[k];
+  FREE = SKINS.filter(s => s.parts === undefined && s.boss === undefined).map(s => s.id);
+}
 const itemOf = id => ITEMS.find(i => i.id === id);
 const skinOf = id => SKINS.find(s => s.id === id) || SKINS[0];
 
 /* ---------- save (localStorage; any broken field falls back to its default) ---------- */
-const KEY = 'pokju-garage-v1';
-const DEF = () => ({ parts: 0, up: { eng: 0, body: 0, tire: 0, nitro: 0 }, best: 0, skin: 'red', skins: ['red', 'blue'], items: [], equip: { front: null, engine: null, wheel: null }, boss: [false, false, false] });
+const KEY = DRAFT ? 'pokju-garage-draft' : 'pokju-garage-v1'; // previews never touch the real save
+const DEF = () => ({ parts: 0, up: { eng: 0, body: 0, tire: 0, nitro: 0 }, best: 0, skin: FREE[0] || SKINS[0].id, skins: [...FREE], items: [], equip: { front: null, engine: null, wheel: null }, boss: REGIONS.map(() => false) });
 function load() {
   const d = DEF();
   let s = null;
@@ -247,16 +227,16 @@ function load() {
   d.parts = int(s.parts, 1e7);
   d.best = int(s.best, 99);
   if (s.up && typeof s.up === 'object') for (const k in d.up) d.up[k] = int(s.up[k], UP_MAX);
-  if (Array.isArray(s.skins)) d.skins = [...new Set(['red', 'blue', ...s.skins.filter(id => SKINS.some(k => k.id === id))])];
-  if (Array.isArray(s.items)) d.items = [...new Set(s.items.filter(itemOf))];
-  if (Array.isArray(s.boss)) d.boss = d.boss.map((_, i) => s.boss[i] === true);
+  if (Array.isArray(s.skins)) d.skins = [...new Set([...FREE, ...s.skins.filter(id => typeof id === 'string')])]; // unknown ids kept: a skin removed in the editor comes back owned
+  if (Array.isArray(s.items)) d.items = [...new Set(s.items.filter(id => typeof id === 'string'))];
+  if (Array.isArray(s.boss)) d.boss = [...Array(Math.max(d.boss.length, s.boss.length))].map((_, i) => s.boss[i] === true);
   if (s.equip && typeof s.equip === 'object') for (const k in SLOTS) { const it = itemOf(s.equip[k]); d.equip[k] = it && it.slot === k && d.items.includes(it.id) ? it.id : null; }
   if (typeof s.skin === 'string' && owns(s.skin, d)) d.skin = s.skin;
   return d;
 }
 function owns(id, d = S) { const k = skinOf(id); return k.id === id && (d.skins.includes(id) || (k.boss !== undefined && d.boss[k.boss])); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked: keep playing */ } }
-let S = load();
+let S;
 
 /* ---------- three.js ---------- */
 const canvas = $('#c');
@@ -308,12 +288,13 @@ const mat = c => MATS[c] || (MATS[c] = new THREE.MeshLambertMaterial({ color: c 
 const flat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, depthWrite: o >= 1 });
 function canvasTex(w, h, draw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t; }
 const blobMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, 'rgba(20,20,40,.55)'); r.addColorStop(1, 'rgba(20,20,40,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }) });
-const roadTex = REGIONS.map(R => { const t = canvasTex(128, 256, (g, w, h) => {
-  g.fillStyle = R.road; g.fillRect(0, 0, w, h);
+const roadTex = {};
+const roadTexOf = c => roadTex[c] || (roadTex[c] = (() => { const t = canvasTex(128, 256, (g, w, h) => {
+  g.fillStyle = c; g.fillRect(0, 0, w, h);
   for (let y = 0; y < h; y += 32) { g.fillStyle = (y / 32) % 2 ? '#ff5a4e' : '#ffffff'; g.fillRect(0, y, 8, 32); g.fillRect(w - 8, y, 8, 32); }
   g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(41, 0, 3, 120); g.fillRect(84, 0, 3, 120);
   g.fillStyle = '#ffd23f'; g.fillRect(62, 0, 4, 256);
-}); t.wrapT = THREE.RepeatWrapping; return t; });
+}); t.wrapT = THREE.RepeatWrapping; return t; })());
 const checkTex = canvasTex(64, 16, (g) => { for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) { g.fillStyle = (x + y) % 2 ? '#1b1f3b' : '#fff'; g.fillRect(x * 4, y * 4, 4, 4); } });
 checkTex.magFilter = THREE.NearestFilter;
 
@@ -365,20 +346,21 @@ function disposeWorld() {
   world.traverse(o => { if (o.geometry && !SHARED.has(o.geometry)) o.geometry.dispose(); if (o.userData.ownMat) o.material.dispose(); });
   world = null;
 }
-function buildWorld(region, seed, L) {
+function buildWorld(region, seed, L, cfg) {
   disposeWorld();
   world = new THREE.Group(); scene.add(world);
   const R = REGIONS[region], r = rnd(seed);
   curve = { a1: 6 + r() * 10, f1: 2 * Math.PI / (320 + r() * 200), p1: r() * 6, a2: 2 + r() * 4, f2: 2 * Math.PI / (130 + r() * 80), p2: r() * 6 };
-  scene.background = new THREE.Color(R.sky);
-  scene.fog = new THREE.Fog(R.sky, 70, 230);
-  const gnd = new THREE.Mesh(new THREE.PlaneGeometry(900, L + 700).rotateX(-Math.PI / 2), mat(R.ground));
+  const sky = (cfg && cfg.sky) || R.sky;
+  scene.background = new THREE.Color(sky);
+  scene.fog = new THREE.Fog(sky, 70, 230);
+  const gnd = new THREE.Mesh(new THREE.PlaneGeometry(900, L + 700).rotateX(-Math.PI / 2), mat((cfg && cfg.ground) || R.ground));
   gnd.position.set(0, -0.02, -L / 2); world.add(gnd);
   // road strip
   const step = 4, s0 = -120, n = Math.ceil((L + 300 - s0) / step), pos = [], uv = [], idx = [];
   for (let i = 0; i <= n; i++) { const s = s0 + i * step, c = cx(s); pos.push(c - W / 2, 0, -s, c + W / 2, 0, -s); uv.push(0, s / 24, 1, s / 24); if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rg.setIndex(idx); rg.computeVertexNormals();
-  const road = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ map: roadTex[region] })); road.userData.ownMat = true; world.add(road);
+  const road = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ map: roadTexOf(R.road) })); road.userData.ownMat = true; world.add(road);
   // finish line + arch
   const fin = new THREE.Mesh(new THREE.PlaneGeometry(W, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: checkTex })); fin.userData.ownMat = true;
   placeAt(fin, L, 0); fin.position.y = 0.03; world.add(fin);
@@ -394,11 +376,11 @@ function buildWorld(region, seed, L) {
   };
   const side = (s, min, max, half = 0) => { const sd = r() < 0.5 ? -1 : 1; return cx(s) + sd * (W / 2 + half + min + r() * (max - min)); };
   const len = L + 420, cnt = k => Math.floor(len / k);
-  if (region === 0) {
+  if (R.scenery === 'city') {
     const pal = [0xff8a80, 0xffd180, 0x80d8ff, 0xb9f6ca, 0xea80fc, 0xfff59d, 0x9fb3c8];
     scatter(BOXB, cnt(5), (o, c) => { const s = -120 + r() * len; o.scale.set(5 + r() * 7, 6 + r() * 26, 5 + r() * 7); o.position.set(side(s, 6, 45, o.scale.x * 0.75), 0, -s); o.rotation.y = 0; c.setHex(pal[Math.floor(r() * pal.length)]); });
     scatter(TREE, cnt(9), (o, c) => { const s = -120 + r() * len; o.position.set(side(s, 2, 4), 0, -s); o.scale.set(1.2, 3 + r() * 2, 1.2); c.setHex(0x3f9a55); });
-  } else if (region === 1) {
+  } else if (R.scenery === 'desert') {
     scatter(BOXB, cnt(7), (o, c) => { const s = -120 + r() * len; o.scale.set(4 + r() * 8, 6 + r() * 22, 4 + r() * 8); o.position.set(side(s, 7, 60, o.scale.x * 0.75), 0, -s); o.rotation.y = r() * 3; c.setHex([0xc8693a, 0xd98a4e, 0xb4552c][Math.floor(r() * 3)]); });
     scatter(BOXB, cnt(10), (o, c) => { const s = -120 + r() * len; o.position.set(side(s, 3, 12), 0, -s); o.scale.set(0.7, 2.5 + r() * 2, 0.7); o.rotation.y = 0; c.setHex(0x3a9b5c); });
   } else {
@@ -408,39 +390,40 @@ function buildWorld(region, seed, L) {
 }
 
 /* ---------- game state ---------- */
-const G = { state: 'title', run: null, stage: null, paused: false, cam: 'orbit', tab: 'up', t: 0, preview: null };
+const G = { state: 'boot', run: null, stage: null, paused: false, cam: 'orbit', tab: 'up', t: 0, preview: null };
 let shake = 0;
 const K = { left: false, right: false, up: false, down: false, nitro: false };
 const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'nitro' };
 
 function stats() {
-  const m = G.run.m, b = BODY[skinOf(S.skin).body], eq = {};
-  for (const k in S.equip) if (S.equip[k]) eq[S.equip[k]] = true;
+  const b = BODY[skinOf(S.skin).body], m = { ...G.run.m };
+  for (const k in S.equip) { const it = itemOf(S.equip[k]); if (it) applyFx(it.fx, m, { hp: 0, shield: 0 }); } // items change stats only
   return {
-    top: 34 * (1 + 0.03 * S.up.eng) * b.spd * m.spd * (eq.tuned ? 1.04 : 1), acc: 13 * m.acc,
-    grip: (1 + 0.05 * S.up.tire) * b.grip * m.grip, maxHp: 100 + 10 * S.up.body + b.hp + m.hpAdd,
-    nCap: 100 * (1 + 0.1 * S.up.nitro) * m.nCap, nRegen: m.nRegen * (eq.turbo ? 1.5 : 1),
-    magnet: m.magnet + (eq.magwheel ? 4 : 0), armor: m.armor, obsMul: eq.steel ? 0.7 : 1, ram: !!eq.ram, spike: !!eq.spike, tuned: !!eq.tuned, time: m.time,
+    top: 34 * (1 + upPer('eng') * S.up.eng) * b.spd * m.spd, acc: 13 * m.acc,
+    grip: (1 + upPer('tire') * S.up.tire) * b.grip * m.grip, maxHp: CFG.startHp + upPer('body') * S.up.body + b.hp + m.hpAdd,
+    nCap: 100 * (1 + upPer('nitro') * S.up.nitro) * m.nCap, nRegen: m.nRegen,
+    magnet: m.magnet, armor: m.armor, obsMul: m.obsMul, ram: !!m.ram, spike: !!m.spike, tuned: !!m.tuned, time: m.time,
   };
 }
 
 function startRun(seed = (Math.random() * 1e9) | 0) {
   const r = rnd(seed), plan = [];
-  for (let reg = 0; reg < REGIONS.length; reg++) {
+  REGIONS.forEach((R, region) => {
+    if (R.map && R.map.mode === 'custom' && R.map.stages.length) return R.map.stages.forEach((cfg, k) => plan.push({ type: cfg.type, region, k, cfg }));
     const p = [0, 1, 2, 3].map(() => r() < 0.5 ? 'race' : 'obs');
     if (p.every(t => t === p[0])) p[1] = p[0] === 'race' ? 'obs' : 'race'; // each region gets both types
-    plan.push(...p, 'boss');
-  }
-  G.run = { seed, rng: r, plan, idx: 0, cleared: 0, parts: 0, shield: 0, hp: 0, m: { spd: 1, acc: 1, grip: 1, hpAdd: 0, nCap: 1, nRegen: 1, magnet: 0, armor: 0, time: 0 } };
+    [...p, 'boss'].forEach((type, k) => plan.push({ type, region, k }));
+  });
+  G.run = { seed, rng: r, plan, idx: 0, cleared: 0, parts: 0, shield: 0, hp: 0, m: { spd: 1, acc: 1, grip: 1, hpAdd: 0, nCap: 1, nRegen: 1, magnet: 0, armor: 0, time: 0, obsMul: 1 } };
   G.run.hp = stats().maxHp;
   toIntro();
 }
 
 function prepareStage() {
-  const run = G.run, i = run.idx, region = Math.floor(i / PER_REGION), type = run.plan[i], seed = run.seed + i * 7919;
-  const L = type === 'race' ? 1100 : 1300;
-  buildWorld(region, seed, L);
-  const st = { type, region, L, i, rng: rnd(seed + 1), racers: [], obs: [], picks: [], count: 3, lastN: 0, got: 0, stats: stats(), time: 0 };
+  const run = G.run, i = run.idx, { type, region, k, cfg } = run.plan[i], seed = run.seed + i * 7919;
+  const L = cfg ? cfg.len : CFG.len[type];
+  buildWorld(region, seed, L, cfg);
+  const st = { type, region, k, L, i, rng: rnd(seed + 1), racers: [], obs: [], picks: [], count: 3, lastN: 0, got: 0, stats: stats(), time: 0 };
   G.stage = st;
   const sk = skinOf(S.skin), P = { s: 0, x: 0, v: 0, lat: 0, n: 0, nOn: false, inv: 0, slip: 0, slipDir: 1, mesh: makeCar(sk, S.equip) };
   P.n = st.stats.tuned ? st.stats.nCap : st.stats.nCap * 0.5;
@@ -455,9 +438,12 @@ function prepareStage() {
     const B = REGIONS[region].boss;
     addRacer(6, 3.5, 37 + region * 1.5, { body: B.body, c: B.c, a: B.a }, true);
   } else {
-    st.time = Math.round(L / 24 + 8 - i * 0.3 + st.stats.time);
-    for (let s = 90; s < L - 50; s += 24 + st.rng() * 18 - region * 2) {
-      const t = ['cone', 'barrel', 'pothole', 'rock', 'car', region === 0 ? 'oil' : region === 2 ? 'ice' : 'rock'][Math.floor(st.rng() * 6)];
+    st.time = Math.round(L / 24 + CFG.timeBase - i * 0.3 + st.stats.time + (cfg ? +cfg.time || 0 : 0));
+    const kinds = cfg ? Object.entries(cfg.w || {}).filter(([, w]) => w > 0) : ['cone', 'barrel', 'pothole', 'rock', 'car', REGIONS[region].hazard].map(t => [t, 1]);
+    const tw = kinds.reduce((a, [, w]) => a + w, 0);
+    for (let s = 90; tw && s < L - 50; s += Math.max(8, 24 + st.rng() * 18 - region * 2)) {
+      let u = st.rng() * tw, acc = 0, t = kinds[kinds.length - 1][0];
+      for (const [kind, w] of kinds) { acc += w; if (u < acc) { t = kind; break; } }
       if (t === 'cone') { const gap = Math.floor(st.rng() * 3); for (let k = 0; k < 3; k++) if (k !== gap) { addObs('cone', s, (k - 1) * 4.2 - 1); addObs('cone', s, (k - 1) * 4.2 + 1); } }
       else addObs(t, s, (st.rng() * 2 - 1) * (W / 2 - 2));
     }
@@ -475,12 +461,12 @@ function addObs(type, s, x) {
   const st = G.stage, o = { type, s, x, alive: true, ...OBS[type] };
   let m;
   if (type === 'cone') m = new THREE.Mesh(CONE, mat(0xff7a1a));
-  else if (type === 'barrel') m = new THREE.Mesh(BARREL, mat(st.region === 1 ? 0xb5541c : 0x2f7bff));
+  else if (type === 'barrel') m = new THREE.Mesh(BARREL, mat(REGIONS[st.region].scenery === 'desert' ? 0xb5541c : 0x2f7bff));
   else if (type === 'pothole') { m = new THREE.Mesh(DISC, mat(0x23263a)); m.scale.setScalar(1.3); m.position.y = 0.02; }
   else if (type === 'ice' || type === 'oil') { m = new THREE.Mesh(DISC, type === 'ice' ? mat(0xbff0ff) : mat(0x15151f)); m.scale.setScalar(o.w); m.position.y = 0.025; }
   else if (type === 'car') { m = makeCar({ body: st.rng() < 0.5 ? 'truck' : 'sports', c: 0x6b7385, a: 0xff5a4e }); o.v = 12 + st.region * 2; }
   else if (type === 'rock') {
-    m = new THREE.Group(); o.rock = new THREE.Mesh(ROCK, mat(st.region === 2 ? 0xa9b8cc : 0x8a6a52)); o.rock.position.y = 30; m.add(o.rock);
+    m = new THREE.Group(); o.rock = new THREE.Mesh(ROCK, mat(REGIONS[st.region].scenery === 'snow' ? 0xa9b8cc : 0x8a6a52)); o.rock.position.y = 30; m.add(o.rock);
     const ring = new THREE.Mesh(RING, flat(0xff3b3b, 0.8)); ring.position.y = 0.04; ring.userData.ownMat = true; m.add(ring); o.y = 30;
   }
   const y = m.position.y; placeAt(m, s, x); m.position.y = y;
@@ -563,7 +549,7 @@ function update(dt) {
     r.x += (r.lane - r.x) * Math.min(1, dt * 1.2);
     placeAt(r.mesh, r.s, r.x, (r.x - r.lane) * 0.04); spin(r.mesh, r.v * dt);
     if (r.boss && live && r.s > P.s + 12 && r.s < st.L - 25 && (r.trick -= dt) <= 0) {
-      r.trick = 2.3 - st.region * 0.3;
+      r.trick = Math.max(0.6, 2.3 - st.region * 0.3);
       addObs(REGIONS[st.region].boss.trick, r.s - 4, r.x);
     }
     const ds = r.s - P.s, dx = r.x - P.x;
@@ -620,7 +606,7 @@ function hud() {
   $('#hpf').style.transform = `scaleX(${run.hp / st.stats.maxHp})`;
   $('#nif').style.transform = `scaleX(${P.n / st.stats.nCap})`;
   setTxt('#hpt', `HP ${Math.ceil(run.hp)}${run.shield ? ' 🫧' + run.shield : ''}`);
-  setTxt('#stg', `${st.region + 1}-${st.i % PER_REGION + 1} ${TYPE_NAME[st.type]}`);
+  setTxt('#stg', `${st.region + 1}-${st.k + 1} ${TYPE_NAME[st.type]}`);
   setTxt('#spd', `${Math.round(P.v * 4)} km/h  ⚙ ${run.parts}`);
   if (st.type === 'obs') { const t = Math.ceil(st.time); setTxt('#goal', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`); $('#goal').classList.toggle('warn', st.time < 10); }
   else { const place = 1 + st.racers.filter(r => r.s > P.s).length; setTxt('#goal', `${place}/${st.racers.length + 1}등`); $('#goal').classList.toggle('warn', place > (st.type === 'boss' ? 1 : 3)); }
@@ -636,11 +622,41 @@ function setState(s) {
   $('#hud').hidden = !(s === 'play');
   $('#touch').hidden = !(s === 'play' && touchMode);
   setViewOffset();
+  music(trackFor(s));
 }
+
+/* ---------- music: looping mp3 per screen, starts after the first tap (autoplay rules) ---------- */
+const AKEY = 'pokju-audio-v1';
+const A = (() => { const d = { vol: 0.7, muted: false }; try { const s = JSON.parse(localStorage.getItem(AKEY)); if (s && Number.isFinite(s.vol)) d.vol = clamp(s.vol, 0, 1); if (s && typeof s.muted === 'boolean') d.muted = s.muted; } catch (e) { /* defaults */ } return d; })();
+let bgm = null, bgmSrc = '', bgmWant = '', unlocked = false;
+const bgmVol = () => A.muted ? 0 : A.vol;
+function trackFor(s) {
+  if (s === 'title' || s === 'garage') return MUSIC[s];
+  if (s === 'over') return MUSIC.result;
+  const st = G.stage, m = st && REGIONS[st.region].music;
+  return m ? (st.type === 'boss' ? m.boss : m.normal) : '';
+}
+function fadeTo(el, to, done) { clearInterval(el._f); const from = el.volume, t0 = performance.now(); el._f = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 450); el.volume = from + (to - from) * k; if (k >= 1) { clearInterval(el._f); if (done) done(); } }, 30); }
+// draft previews play mp3s the editor has not published yet (kept in the editor's IndexedDB)
+function draftAudio(file) { return new Promise(ok => { try { const q = indexedDB.open('car-editor', 1); q.onupgradeneeded = () => q.result.createObjectStore('audio'); q.onerror = () => ok(null); q.onsuccess = () => { try { const g = q.result.transaction('audio').objectStore('audio').get(file); g.onsuccess = () => ok(g.result || null); g.onerror = () => ok(null); } catch (e) { ok(null); } }; } catch (e) { ok(null); } }); }
+async function audioUrl(file) { if (DRAFT) { const b = await draftAudio(file); if (b) return URL.createObjectURL(b); } return file; }
+function music(src) {
+  bgmWant = src || '';
+  if (!unlocked || bgmWant === bgmSrc) return;
+  const old = bgm; bgmSrc = bgmWant; bgm = null;
+  if (old) fadeTo(old, 0, () => old.pause());
+  if (!bgmSrc) return;
+  const el = bgm = new Audio(); el.loop = true; el.volume = 0;
+  audioUrl(bgmSrc).then(u => { if (bgm !== el) return; el.src = u; el.play().then(() => fadeTo(el, bgmVol())).catch(() => {}); });
+}
+function setVol() { try { localStorage.setItem(AKEY, JSON.stringify(A)); } catch (e) { /* not saved */ } if (bgm) { clearInterval(bgm._f); bgm.volume = bgmVol(); } }
+function unlockAudio() { if (unlocked) return; unlocked = true; music(bgmWant); }
+addEventListener('pointerdown', unlockAudio); addEventListener('keydown', unlockAudio);
+const volUI = () => MUSIC.tracks && MUSIC.tracks.length ? `<div class="vol chiptext"><button class="btn sm ghost" data-act="mute" aria-label="소리 켜기/끄기">${A.muted ? '🔇' : '🔊'}</button><input type="range" min="0" max="1" step="0.05" value="${A.vol}" aria-label="음량"></div>` : '';
 function toTitle() {
   setState('title'); showroom();
   show(`<div class="center"><h1 class="logo"><span>폭주</span><span>차고</span></h1>
-    <p class="tag">세 지역, 열다섯 구간. 보스를 이기면 다음 길이 열려요.</p>
+    <p class="tag">${D.title.tag}</p>${volUI()}
     <button class="btn big" data-act="garage" autofocus>차고로 가기</button>
     <p class="muted chiptext">${S.best ? `최고 기록: ${S.best}구간 통과` : '첫 주행을 시작해 보세요'}</p></div>`);
 }
@@ -652,7 +668,7 @@ function toGarage(tab = G.tab) {
       ${lv >= UP_MAX ? '<button class="btn sm ghost" disabled>최대</button>' : `<button class="btn sm" data-act="up" data-v="${u.k}" ${S.parts < c ? 'disabled' : ''}>⚙ ${c}</button>`}</div>`; }).join('');
   else if (tab === 'skin') body = `<div class="tiles">${SKINS.map(k => { const own = owns(k.id), lock = k.boss !== undefined ? `${REGIONS[k.boss].name} 보스를 이기면 열려요` : `⚙ ${k.parts}로 열기`;
       return `<button class="tile ${own ? '' : 'locked'}" data-act="skin" data-v="${k.id}" aria-pressed="${S.skin === k.id}" ${!own && (k.boss !== undefined || S.parts < k.parts) ? 'disabled' : ''}>
-        <span class="sw" style="background:#${k.c.toString(16).padStart(6, '0')}"></span>${k.nm}<small>${BODY[k.body].nm}, ${BODY[k.body].ds}</small>${own ? '' : `<small>${lock}</small>`}</button>`; }).join('')}</div>`;
+        <span class="sw" style="background:${k.c}"></span>${k.nm}<small>${BODY[k.body].nm}, ${BODY[k.body].ds}</small>${own ? '' : `<small>${lock}</small>`}</button>`; }).join('')}</div>`;
   else body = Object.entries(SLOTS).map(([slot, sn]) => `<p class="slot">${sn}</p>` + ITEMS.filter(i => i.slot === slot).map(it => { const own = S.items.includes(it.id), on = S.equip[slot] === it.id;
       return `<div class="row"><div><h3>${it.ic} ${it.nm}</h3><p>${it.ds}</p></div>${own ? `<button class="btn sm ${on ? 'ghost' : ''}" data-act="equip" data-v="${it.id}">${on ? '해제' : '장착'}</button>` : `<button class="btn sm" data-act="buy" data-v="${it.id}" ${S.parts < ITEM_PRICE ? 'disabled' : ''}>⚙ ${ITEM_PRICE}</button>`}</div>`; }).join('')).join('') + '<p class="muted">보스와 구간에서 드물게 떨어지기도 해요.</p>';
   show(`<div class="garage"><div class="gbar"><button class="btn sm ghost" data-act="title">처음으로</button><div class="chip">⚙ ${S.parts} 부품</div></div>
@@ -666,7 +682,7 @@ function toIntro() {
     : st.type === 'obs' ? `${st.time}초 안에 결승선까지 가세요. 떨어지는 바위와 마주 오는 차를 피하세요.`
     : `${B.name}보다 먼저 결승선을 통과하세요. ${B.desc}`;
   const how = touchMode ? '왼쪽 버튼으로 방향을 바꾸고, 오른쪽 버튼으로 브레이크와 니트로를 써요. 가속은 자동이에요.' : '방향키나 WASD로 운전, 스페이스로 니트로, Esc로 일시정지.';
-  show(`<div class="center"><div class="panel box"><div class="lead"><p class="muted">${R.name}</p><div class="stageno">${st.region + 1}-${st.i % PER_REGION + 1}</div>
+  show(`<div class="center"><div class="panel box"><div class="lead"><p class="muted">${R.name}</p><div class="stageno">${st.region + 1}-${st.k + 1}</div>
     <span class="badge ${st.type}">${TYPE_NAME[st.type]}</span></div><div class="rest"><p class="goal">${goal}</p>
     <div class="stats"><span>HP</span><b>${Math.ceil(G.run.hp)} / ${Math.round(st.stats.maxHp)}</b><span>이번 주행 부품</span><b>⚙ ${G.run.parts}</b></div>
     <button class="btn big" data-act="go" autofocus>출발</button><p class="muted">${how}</p></div></div></div>`);
@@ -674,22 +690,22 @@ function toIntro() {
 function go() { setState('play'); show(''); G.stage.count = 3; G.stage.lastN = 0; hud(); }
 function stageClear(place) {
   const st = G.stage, run = G.run, i = st.i;
-  const bonus = st.type === 'race' ? 4 + (4 - place) * 2 + i : st.type === 'obs' ? 5 + Math.floor(st.time / 4) + i : 15 + i * 2;
-  run.parts += bonus; run.cleared++; run.hp = Math.min(st.stats.maxHp, run.hp + 10);
+  const R = CFG.reward, bonus = st.type === 'race' ? R.race + (4 - place) * 2 + i * R.perStage : st.type === 'obs' ? R.obs + Math.floor(st.time / 4) + i * R.perStage : R.boss + i * 2 * R.perStage;
+  run.parts += bonus; run.cleared++; run.hp = Math.min(st.stats.maxHp, run.hp + CFG.clearHeal);
   let drop = null;
   if (st.type === 'boss') S.boss[st.region] = true;
-  if (st.type === 'boss' || run.rng() < 0.08) {
+  if (st.type === 'boss' || run.rng() < CFG.dropChance) {
     const left = ITEMS.filter(it => !S.items.includes(it.id));
     if (left.length) { drop = left[Math.floor(run.rng() * left.length)]; S.items.push(drop.id); }
   }
   save();
   setState('clear');
-  const last = run.idx >= run.plan.length - 1;
+  const nx = run.plan[run.idx + 1];
   show(`<div class="center"><div class="panel box"><div class="lead"><p class="big-word">${st.type === 'boss' ? '보스 격파!' : '통과!'}</p></div>
     <div class="rest"><div class="stats">${place ? `<span>순위</span><b>${place}등</b>` : `<span>남은 시간</span><b>${Math.ceil(st.time)}초</b>`}
-    <span>주운 부품</span><b>⚙ ${st.got}</b><span>보너스 부품</span><b>⚙ ${bonus}</b><span>HP 회복</span><b>+10</b></div>
+    <span>주운 부품</span><b>⚙ ${st.got}</b><span>보너스 부품</span><b>⚙ ${bonus}</b><span>HP 회복</span><b>+${CFG.clearHeal}</b></div>
     ${drop ? `<div class="drop">${drop.ic} 새 장착 아이템: ${drop.nm}</div>` : ''}
-    ${st.type === 'boss' && !last ? `<p class="goal">${REGIONS[st.region + 1].name} 지역이 열렸어요.</p>` : ''}
+    ${st.type === 'boss' && nx && nx.region !== st.region ? `<p class="goal">${REGIONS[nx.region].name} 지역이 열렸어요.</p>` : ''}
     <button class="btn big" data-act="cards" autofocus>강화 카드 고르기</button></div></div></div>`);
 }
 function toCards() {
@@ -705,7 +721,7 @@ function toCards() {
 }
 function pickCard(k) {
   const run = G.run, c = G.offer[k];
-  c.f(run.m, run); run.hp = Math.min(run.hp, stats().maxHp);
+  applyFx(c.fx, run.m, run); run.hp = Math.min(run.hp, stats().maxHp);
   if (run.idx >= run.plan.length - 1) return runOver(true);
   run.idx++; toIntro();
 }
@@ -713,7 +729,7 @@ function runOver(win, reason = '') {
   const run = G.run;
   S.parts += run.parts; S.best = Math.max(S.best, run.cleared); save();
   setState('over');
-  show(`<div class="center"><div class="panel box"><div class="lead"><p class="big-word">${win ? '완주!' : '주행 종료'}</p></div><div class="rest"><p class="goal">${win ? '세 지역의 보스를 모두 이겼어요.' : reason}</p>
+  show(`<div class="center"><div class="panel box"><div class="lead"><p class="big-word">${win ? '완주!' : '주행 종료'}</p></div><div class="rest"><p class="goal">${win ? D.title.win : reason}</p>
     <div class="stats"><span>통과한 구간</span><b>${run.cleared} / ${run.plan.length}</b><span>얻은 부품 (보관됨)</span><b>⚙ ${run.parts}</b><span>최고 기록</span><b>${S.best}구간</b></div>
     <button class="btn big" data-act="garage" autofocus>차고로</button></div></div></div>`);
 }
@@ -721,7 +737,7 @@ function pause(on) {
   if (G.state !== 'play') return;
   G.paused = on; $('#touch').hidden = on || !touchMode;
   for (const k in K) K[k] = false;
-  show(on ? `<div class="center"><div class="panel box"><p class="big-word">일시정지</p><button class="btn big" data-act="resume" autofocus>계속 달리기</button><button class="btn red" data-act="quit">주행 포기</button></div></div>` : '');
+  show(on ? `<div class="center"><div class="panel box"><p class="big-word">일시정지</p>${volUI()}<button class="btn big" data-act="resume" autofocus>계속 달리기</button><button class="btn red" data-act="quit">주행 포기</button></div></div>` : '');
 }
 
 /* ---------- input ---------- */
@@ -729,6 +745,8 @@ scr.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const v = b.dataset.v;
   switch (b.dataset.act) {
+    case 'reload': location.reload(); break;
+    case 'mute': A.muted = !A.muted; b.textContent = A.muted ? '🔇' : '🔊'; setVol(); break;
     case 'garage': toGarage(); break;
     case 'title': toTitle(); break;
     case 'tab': toGarage(v); break;
@@ -743,6 +761,11 @@ scr.addEventListener('click', e => {
     case 'buy': if (S.parts >= ITEM_PRICE && !S.items.includes(v)) { S.parts -= ITEM_PRICE; S.items.push(v); save(); } toGarage(); break;
     case 'equip': { const it = itemOf(v); S.equip[it.slot] = S.equip[it.slot] === v ? null : v; save(); toGarage(); break; }
   }
+});
+scr.addEventListener('input', e => {
+  if (!e.target.matches('.vol input')) return;
+  A.vol = +e.target.value; A.muted = false; setVol();
+  const m = scr.querySelector('[data-act=mute]'); if (m) m.textContent = '🔊';
 });
 $('#pauseBtn').addEventListener('click', () => pause(!G.paused));
 addEventListener('keydown', e => {
@@ -771,15 +794,28 @@ function frame(t) {
   if (G.cam === 'orbit') orbitCam(dt); else if (G.stage && !G.paused) followCam(dt);
   renderer.render(scene, camera);
 }
-resize(); toTitle(); requestAnimationFrame(frame);
+resize();
+(async () => {
+  try { useData(await loadData()); }
+  catch (e) {
+    G.state = 'error';
+    return show(`<div class="center"><div class="panel box"><p class="big-word" style="font-size:40px">앗!</p><p class="goal">게임 정보를 불러오지 못했어요.<br>인터넷 연결을 확인하고 다시 시도해 주세요.</p><button class="btn big" data-act="reload" autofocus>다시 시도</button></div></div>`);
+  }
+  if (DRAFT) $('#draftTag').hidden = false;
+  S = load(); toTitle(); requestAnimationFrame(frame);
+})();
 
 /* debug hook for automated tests */
 window.__game = {
   get state() { return G.state; },
+  key: () => KEY, stats: () => stats(), cardList: () => CARDS.map(c => ({ r: c.r, ic: c.ic, nm: c.nm, ds: c.ds })),
+  applyCard: k => { applyFx(CARDS[k].fx, G.run.m, G.run); G.run.hp = Math.min(G.run.hp, stats().maxHp); },
+  stage: () => G.stage && { L: G.stage.L, time: G.stage.time, obs: G.stage.obs.map(o => [o.type, +o.s.toFixed(3), +o.x.toFixed(3), o.dmg]), racers: G.stage.racers.map(r => +r.top.toFixed(4)) },
+  regions: () => REGIONS.map(R => R.name), audio: () => bgm && { src: bgmSrc, paused: bgm.paused, time: bgm.currentTime },
   start: seed => startRun(seed),
   jump: i => { if (!G.run) startRun(1); G.run.idx = clamp(i, 0, G.run.plan.length - 1); toIntro(); },
   go, clear: () => stageClear(1), fail: () => runOver(false, '테스트 종료'), cards: toCards, pick: pickCard, garage: toGarage,
-  info: () => ({ state: G.state, paused: G.paused, idx: G.run && G.run.idx, plan: G.run && G.run.plan, type: G.stage && G.stage.type, s: G.stage && G.stage.P.s, x: G.stage && G.stage.P.x, v: G.stage && G.stage.P.v, hp: G.run && G.run.hp, runParts: G.run && G.run.parts, save: JSON.parse(JSON.stringify(S)) }),
+  info: () => ({ state: G.state, paused: G.paused, idx: G.run && G.run.idx, plan: G.run && G.run.plan.map(p => p.type), regionOf: G.run && G.run.plan.map(p => p.region), type: G.stage && G.stage.type, region: G.stage && G.stage.region, s: G.stage && G.stage.P.s, x: G.stage && G.stage.P.x, v: G.stage && G.stage.P.v, hp: G.run && G.run.hp, shield: G.run && G.run.shield, runParts: G.run && G.run.parts, save: JSON.parse(JSON.stringify(S)) }),
   // number of distinct colours on a 16x16 grid of the rendered frame (blank canvas = 1)
   colors: () => { renderer.render(scene, camera); const gl = renderer.getContext(), px = new Uint8Array(4), seen = new Set(); for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { gl.readPixels(Math.floor(gl.drawingBufferWidth * (i + 0.5) / 16), Math.floor(gl.drawingBufferHeight * (j + 0.5) / 16), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); seen.add(px.join()); } return seen.size; },
 };

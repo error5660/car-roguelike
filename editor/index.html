@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>폭주 차고 편집기</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#0f0f12; --panel:#18181d; --panel2:#222229; --line:#30303a; --text:#f3f3f6; --mute:#a9a9b6;
+  --g1:#1ed760; --g2:#14b8a6; --g3:#8b5cf6; --grad:linear-gradient(120deg,var(--g1),var(--g2) 50%,var(--g3));
+  --bad:#ff6b7a; --warn:#ffbe55; --r:16px;
+  --sab:env(safe-area-inset-bottom,0px);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  color:var(--text); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(900px 360px at 10% -8%,rgba(30,215,96,.16),transparent 70%),radial-gradient(800px 380px at 95% -12%,rgba(139,92,246,.18),transparent 70%),var(--bg);background-attachment:fixed;font-size:15px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;padding:20px 12px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line);background:rgba(10,10,13,.6)}
+.brand{font-weight:900;font-size:22px;letter-spacing:-.02em;padding:4px 12px 18px;line-height:1.1}
+.brand b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{display:block;font-size:13px;color:var(--mute);font-weight:700;margin-top:4px}
+.tab{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border:0;border-radius:12px;background:none;font-weight:800;font-size:16px;color:var(--mute);text-align:left}
+.tab:hover{background:var(--panel2);color:var(--text)}
+.tab[aria-current=page]{background:var(--panel2);color:var(--text);box-shadow:inset 3px 0 0 var(--g1)}
+.tab i{font-style:normal;font-size:20px;width:24px;text-align:center}
+.main{min-width:0;padding:0 28px 48px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 0 14px;background:linear-gradient(var(--bg) 70%,transparent)}
+.top h1{margin:0;font-size:26px;letter-spacing:-.02em;margin-right:auto}
+.chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:var(--panel2);font-weight:800;font-size:13px;color:var(--mute)}
+.chip.on{background:var(--grad);color:#08130c}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font-weight:800;font-size:15px;text-decoration:none;color:var(--text)}
+.btn:hover:not(:disabled){border-color:#4a4a58}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--grad);border:0;color:#07120c}
+.btn.danger{color:var(--bad)}
+.btn.big{min-height:56px;padding:0 28px;font-size:17px}
+.icon{min-width:44px;padding:0}
+#view{display:flex;flex-direction:column;gap:16px;max-width:1100px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card h3{margin:0 0 4px;font-size:19px;letter-spacing:-.01em}
+.card h4{margin:18px 0 10px;font-size:15px;color:var(--mute)}
+.lead{margin:0;color:var(--mute);font-weight:600}
+.muted{color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.f{display:flex;flex-direction:column;gap:6px;min-width:0}
+.f>span{font-weight:800;font-size:14px}
+.f small{font-size:12.5px;color:var(--mute)}
+input[type=text],input[type=number],input[type=password],select{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2)}
+input[type=color]{width:100%;height:44px;padding:3px;border-radius:10px;border:1px solid var(--line);background:var(--panel2)}
+input[type=range]{accent-color:var(--g1);min-height:44px;flex:1;min-width:0}
+.nr{display:flex;align-items:center;gap:8px}
+.nr input[type=number]{width:86px;flex:none}
+.rhead{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.rhead h3{margin:0;flex:1;min-width:160px}
+.rhead h3 small{font-size:13px;color:var(--mute);font-weight:700;margin-left:6px}
+.thumb{width:56px;height:56px;border-radius:14px;flex:none;border:1px solid var(--line)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.add{min-height:56px;border:2px dashed var(--line);border-radius:var(--r);background:none;font-weight:800;font-size:16px;color:var(--mute)}
+.add:hover{border-color:var(--g2);color:var(--text)}
+.add.sm{min-height:44px;font-size:14px;width:100%}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.gcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:190px;padding:0 12px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden;text-align:center}
+.gcard:hover{border-color:#4a4a58;transform:translateY(-2px)}
+.gcard{transition:transform .15s,border-color .15s}
+.gcard .band{align-self:stretch;margin:0 -12px 6px;padding:6px;font-size:12.5px;font-weight:900;background:#2a3a30;color:#9ff0c0}
+.gcard.r1 .band{background:#1d3a44;color:#8fe6ff}.gcard.r2 .band{background:#33274f;color:#cdb8ff}
+.gcard .ic{font-size:42px;line-height:1.15}
+.gcard b{font-size:17px}
+.gcard small{font-size:13px;color:var(--mute)}
+.gcard.addc{justify-content:center;font-size:34px;border-style:dashed;color:var(--mute)}
+.gcard.addc b{font-size:15px}
+.sw{width:64px;height:40px;border-radius:12px;margin-top:16px;border:3px solid var(--a,#fff)}
+.slotname{margin:6px 0 0;font-weight:900}
+.fx{display:grid;grid-template-columns:minmax(150px,1fr) minmax(180px,1.4fr) 44px;gap:10px;align-items:end;padding:12px;border-radius:12px;background:var(--panel2);margin-bottom:10px}
+.fx .f>span{font-size:13px}
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:var(--panel2);gap:4px;margin:10px 0}
+.seg button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;font-weight:800;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--grad);color:#07120c}
+.stage{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:14px;border-radius:12px;background:var(--panel2);margin-bottom:10px}
+.sno{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:900;background:var(--bg)}
+.stage .acts{margin-top:10px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:10px}
+.track{display:grid;grid-template-columns:44px 1fr auto 44px;gap:12px;align-items:center;padding:10px;border-radius:12px;background:var(--panel2);margin-top:10px}
+.track small{display:block;color:var(--mute);font-size:12.5px;margin-top:4px}
+.track .new{color:var(--g1);font-weight:800}
+.drop{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;border:2px dashed var(--line);padding:26px}
+.drop.over{border-color:var(--g1);background:#16231b}
+.msgs{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.msgs li{padding:10px 12px;border-radius:10px;background:var(--panel2);font-weight:600}
+.msgs li.e{box-shadow:inset 4px 0 0 var(--bad)}
+.msgs li.w{box-shadow:inset 4px 0 0 var(--warn)}
+.msgs li.ok{box-shadow:inset 4px 0 0 var(--g1)}
+.steps{margin:10px 0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+.steps b{color:#fff}
+.steps code{background:var(--panel2);padding:1px 6px;border-radius:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.hist{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.hist div{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--panel2)}
+.hist small{color:var(--mute);display:block}
+a{color:var(--g1)}
+.modal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.62)}
+.modal[hidden]{display:none}
+.sheet{width:100%;max-width:760px;max-height:calc(100vh - 32px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px}
+.sheet header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sheet header h2{margin:0;font-size:21px;flex:1}
+.sheet.small{max-width:520px}
+.sheet ul{padding-left:20px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);z-index:30;max-width:min(560px,calc(100vw - 32px));padding:12px 18px;border-radius:14px;background:#f3f3f6;color:#111;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;z-index:15;flex-direction:row;overflow-x:auto;padding:6px 6px calc(6px + var(--sab));border-right:0;border-top:1px solid var(--line);background:rgba(12,12,15,.97);gap:2px}
+  .brand{display:none}
+  .tab{flex:1 0 auto;min-width:64px;flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:4px 8px;font-size:12px;text-align:center;white-space:nowrap}
+  .tab[aria-current=page]{box-shadow:inset 0 -3px 0 var(--g1)}
+  .main{padding:0 14px 96px}
+  .top h1{font-size:21px;width:100%}
+  .top .btn span{display:none}
+  .fx{grid-template-columns:1fr 44px}.fx .f:nth-child(2){grid-column:1}
+  .sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;border-radius:22px 22px 0 0;padding-bottom:calc(20px + var(--sab))}
+  #toast{bottom:90px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="편집 메뉴">
+    <div class="brand"><b>폭주 차고</b><small>게임 편집기</small></div>
+    <div id="tabs" style="display:contents"></div>
+  </nav>
+  <main class="main">
+    <header class="top">
+      <h1 id="ttl">불러오는 중…</h1>
+      <span id="chg" class="chip">변경 없음</span>
+      <button id="undo" class="btn" data-a="undo" title="실행 취소" disabled>↶ <span>실행 취소</span></button>
+      <button id="redo" class="btn" data-a="redo" title="다시 실행" disabled>↷ <span>다시 실행</span></button>
+      <button class="btn primary" data-a="preview">▶ 미리보기</button>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+<div id="modal" class="modal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mttl"><header><h2 id="mttl"></h2><button class="btn" data-a="close">닫기</button></header><div id="mbody"></div></div></div>
+<div id="ask" class="modal" hidden><div class="sheet small" role="dialog" aria-modal="true"><header><h2 id="attl"></h2></header><div id="abody"></div><div class="row" id="abtns"></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file" accept=".mp3,audio/mpeg" multiple hidden>
+<script>
+'use strict';
+/* ---------- fixed lists (must match the game's code) ---------- */
+const REPO = 'error5660/car-roguelike', API = 'https://api.github.com/repos/' + REPO;
+const DKEY = 'car-editor-draft', MKEY = 'car-editor-meta', TKEY = 'car-editor-token', MB = 1024 * 1024;
+const EFFECTS = { // ids the game knows (index.html EFFECTS); t = description template
+  spd: { nm: '최고 속도 (%)', t: '최고 속도 +{v}%', pct: 1 }, acc: { nm: '가속 (%)', t: '가속 +{v}%', pct: 1 }, grip: { nm: '핸들링 (%)', t: '핸들링 +{v}%', pct: 1 },
+  nCap: { nm: '니트로 용량 (%)', t: '니트로 용량 +{v}%', pct: 1 }, nRegen: { nm: '니트로 충전 (%)', t: '니트로 충전 +{v}%', pct: 1 },
+  maxhp: { nm: '최대 HP', t: '최대 HP +{v}' }, heal: { nm: 'HP 회복', t: 'HP {v} 회복', run: 1 }, healFull: { nm: 'HP 가득 회복', t: 'HP 가득 회복', none: 1, run: 1 },
+  shield: { nm: '방어막 (충돌 막는 횟수)', t: '충돌 {v}번을 막아요', run: 1, max: 5 }, magnet: { nm: '부품 줍는 범위', t: '부품 줍는 범위 +{v}', max: 20 },
+  time: { nm: '장애물 제한 시간 (초)', t: '장애물 돌파 제한 시간 +{v}초', max: 60 }, armor: { nm: '받는 피해 감소 (%)', t: '받는 피해 -{v}%', pct: 1, cap: 90 },
+  obsDmg: { nm: '장애물 피해 감소 (%)', t: '장애물 피해 -{v}%', pct: 1, cap: 90 },
+  ram: { nm: '차와 부딪혀도 피해 없음', t: '차와 부딪혀도 피해 없음', none: 1 }, spike: { nm: '빙판·기름에 안 미끄러짐', t: '빙판·기름에 안 미끄러지고 도로 밖 감속 절반', none: 1 },
+  nitroFull: { nm: '니트로 가득 차고 출발', t: '니트로 가득 출발', none: 1 },
+};
+const RAR = ['일반', '희귀', '영웅'];
+const SCENERY = [['city', '도심 (건물·나무)'], ['desert', '사막 (바위산·선인장)'], ['snow', '설원 (침엽수·눈더미)']];
+const HAZARD = [['oil', '기름 웅덩이 (미끄러짐)'], ['ice', '빙판 (미끄러짐)'], ['rock', '떨어지는 바위']];
+const TRICKS = [['cone', '고깔'], ['barrel', '드럼통'], ['ice', '빙판'], ['oil', '기름 웅덩이'], ['pothole', '도로 구멍'], ['rock', '떨어지는 바위']];
+const OBS = [['cone', '고깔'], ['barrel', '드럼통'], ['pothole', '도로 구멍'], ['rock', '떨어지는 바위'], ['car', '마주 오는 차'], ['oil', '기름 웅덩이'], ['ice', '빙판']];
+const TYPES = [['race', '경주 (3등 안에)'], ['obs', '장애물 돌파 (시간 안에)'], ['boss', '보스전']];
+const TABS = [['region', '🏁', '보스·지역'], ['card', '🃏', '카드'], ['price', '💰', '가격·강화'], ['skin', '🎨', '스킨·아이템'], ['map', '🗺️', '맵'], ['music', '🎵', '음악'], ['publish', '🚀', '게시']];
+
+/* ---------- state ---------- */
+let D = null, BASE = null, meta = {}, tab = 'region', M = null, HIST = null, hist = [], fut = [], lastSnap = 0;
+const $ = s => document.querySelector(s);
+const J = JSON.stringify, clone = o => JSON.parse(J(o));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const get = (p, o = D) => p === '' ? o : p.split('.').reduce((a, k) => a == null ? a : a[k], o);
+function put(p, v) { const ks = p.split('.'), last = ks.pop(); get(ks.join('.'))[last] = v; }
+const uid = k => k + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const token = () => { try { return localStorage.getItem(TKEY) || ''; } catch (e) { return ''; } };
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
+
+/* ---------- IndexedDB: mp3 files picked but not yet published ---------- */
+const idb = (mode, fn) => new Promise((ok, no) => {
+  const q = indexedDB.open('car-editor', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('audio');
+  q.onerror = () => no(q.error);
+  q.onsuccess = () => { const tx = q.result.transaction('audio', mode), r = fn(tx.objectStore('audio')); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => no(tx.error); };
+});
+const idbGet = k => idb('readonly', s => s.get(k)), idbPut = (k, v) => idb('readwrite', s => s.put(v, k)), idbDel = k => idb('readwrite', s => s.delete(k)), idbKeys = () => idb('readonly', s => s.getAllKeys());
+
+/* ---------- draft, undo ---------- */
+function persist() {
+  try { localStorage.setItem(DKEY, J(D)); localStorage.setItem(MKEY, J(meta)); } catch (e) { toast('이 기기에 초안을 저장하지 못했어요 (저장 공간 부족).'); }
+  updateTop();
+}
+function snap(force) { const now = Date.now(); if (force || now - lastSnap > 700) { hist.push(J(D)); if (hist.length > 200) hist.shift(); fut = []; } lastSnap = force ? 0 : now; }
+function undoRedo(from, to) { if (!from.length) return; to.push(J(D)); D = JSON.parse(from.pop()); lastSnap = 0; if (M && !get(M.p)) M = null; persist(); render(); }
+function changes(b = BASE, d = D) {
+  const out = [];
+  const arr = (k, label) => {
+    const A = b[k] || [], B = d[k] || []; let ch = 0;
+    for (let i = 0; i < Math.min(A.length, B.length); i++) if (J(A[i]) !== J(B[i])) ch++;
+    const add = Math.max(0, B.length - A.length), del = Math.max(0, A.length - B.length), t = [];
+    if (ch) t.push(`${ch}개 바뀜`); if (add) t.push(`${add}개 추가`); if (del) t.push(`${del}개 삭제`);
+    if (t.length) out.push({ n: ch + add + del, t: `${label}: ${t.join(', ')}` });
+  };
+  const obj = (ks, label) => { const n = ks.filter(k => J(b[k]) !== J(d[k])).length; if (n) out.push({ n, t: label }); };
+  arr('regions', '지역·보스·맵'); arr('cards', '카드'); arr('skins', '스킨'); arr('items', '장착 아이템');
+  obj(['upgrades', 'itemPrice'], '강화·가격 바뀜'); obj(['bodies'], '차 종류 능력치 바뀜'); obj(['rules'], '기본 규칙 바뀜');
+  obj(['damage'], '장애물 피해량 바뀜'); obj(['title'], '게임 문구 바뀜'); obj(['slots'], '슬롯 이름 바뀜');
+  const bt = b.music.tracks, dt = d.music.tracks;
+  for (const t of dt) if (!bt.some(x => x.file === t.file)) out.push({ n: 1, t: `음악 올리기: ${t.name}` });
+  for (const t of bt) if (!dt.some(x => x.file === t.file)) out.push({ n: 1, t: `음악 삭제: ${t.name}` });
+  const ren = dt.filter(t => bt.some(x => x.file === t.file && J(x) !== J(t))).length;
+  if (ren) out.push({ n: ren, t: `음악 이름 ${ren}개 바뀜` });
+  if (J({ ...b.music, tracks: 0 }) !== J({ ...d.music, tracks: 0 })) out.push({ n: 1, t: '화면별 음악 지정 바뀜' });
+  return out;
+}
+const uploads = () => D.music.tracks.filter(t => !BASE.music.tracks.some(x => x.file === t.file)).map(t => t.file);
+const deletes = () => BASE.music.tracks.filter(t => !D.music.tracks.some(x => x.file === t.file)).map(t => t.file);
+function updateTop() {
+  const n = changes().reduce((a, c) => a + c.n, 0), c = $('#chg');
+  c.textContent = n ? `바뀐 항목 ${n}개 (게시 전)` : '변경 없음'; c.classList.toggle('on', !!n);
+  $('#undo').disabled = !hist.length; $('#redo').disabled = !fut.length;
+}
+
+/* ---------- validation (must pass before publishing) ---------- */
+const isColor = v => /^#[0-9a-f]{6}$/i.test(v || '');
+function validate(d = D) {
+  const E = [], W = [];
+  const name = (v, w) => { if (!String(v ?? '').trim()) E.push(`${w}: 이름이 비어 있어요.`); };
+  const num = (v, w, min = 0, max = Infinity) => { if (!Number.isFinite(v)) E.push(`${w}: 숫자를 넣어 주세요.`); else if (v < min) E.push(`${w}: ${min}보다 작을 수 없어요.`); else if (v > max) E.push(`${w}: 너무 커요 (최대 ${max}).`); };
+  const color = (v, w) => { if (!isColor(v)) E.push(`${w}: 색을 골라 주세요.`); };
+  const tracks = new Set(d.music.tracks.map(t => t.file));
+  const song = (v, w) => { if (v && !tracks.has(v)) E.push(`${w}: 지정한 음악이 목록에 없어요.`); };
+  const fxs = (fx, w, item) => (fx || []).forEach((f, j) => {
+    const e = EFFECTS[f.effect];
+    if (!e) E.push(`${w} 효과 ${j + 1}: 게임에 없는 효과예요. 다른 효과를 골라 주세요.`);
+    else if (item && e.run) E.push(`${w} 효과 ${j + 1}: 아이템에는 쓸 수 없는 효과예요.`);
+    else if (!e.none) num(f.value, `${w} 효과 ${j + 1}`, 0, e.cap ? e.cap / 100 : Infinity);
+  });
+  if (!String(d.title.tag || '').trim()) W.push('타이틀 화면 문구가 비어 있어요.');
+  if (!d.regions.length) E.push('지역이 하나도 없어요. 지역을 하나 이상 만들어 주세요.');
+  d.regions.forEach((R, i) => {
+    const w = `지역 ${i + 1}(${R.name || '이름 없음'})`;
+    name(R.name, w); name(R.boss.name, w + ' 보스');
+    ['sky', 'ground', 'road'].forEach(k => color(R[k], w)); color(R.boss.c, w + ' 보스'); color(R.boss.a, w + ' 보스');
+    if (!d.bodies[R.boss.body]) E.push(`${w} 보스: 차 종류를 골라 주세요.`);
+    if (!TRICKS.some(t => t[0] === R.boss.trick)) E.push(`${w} 보스: 기술을 골라 주세요.`);
+    if (!SCENERY.some(t => t[0] === R.scenery)) E.push(`${w}: 풍경을 골라 주세요.`);
+    if (!HAZARD.some(t => t[0] === R.hazard)) E.push(`${w}: 특수 장애물을 골라 주세요.`);
+    song(R.music.normal, w + ' 일반 구간 음악'); song(R.music.boss, w + ' 보스전 음악');
+    if (R.map.mode === 'custom') {
+      if (!R.map.stages.length) E.push(`${w} 맵: 구간이 하나도 없어요.`);
+      else if (!R.map.stages.some(s => s.type === 'boss')) E.push(`${w} 맵: 보스 구간이 없어요. 보스전 구간을 하나 넣어 주세요.`);
+      R.map.stages.forEach((s, k) => {
+        const sw = `${w} 맵 구간 ${k + 1}`;
+        if (!TYPES.some(t => t[0] === s.type)) E.push(`${sw}: 구간 종류를 골라 주세요.`);
+        num(s.len, sw + ' 길이', 200, 5000);
+        if (s.sky) color(s.sky, sw); if (s.ground) color(s.ground, sw);
+        if (s.type === 'obs') {
+          num(s.time, sw + ' 제한시간 보정', -60, 120);
+          OBS.forEach(([k2, n]) => num(s.w[k2], `${sw} ${n} 비율`, 0, 10));
+          if (!OBS.some(([k2]) => s.w[k2] > 0)) E.push(`${sw}: 장애물 비율이 모두 0이에요. 하나 이상 올려 주세요.`);
+        }
+      });
+    }
+  });
+  if (d.cards.length < 3) E.push('카드는 3장 이상 있어야 해요 (한 번에 3장 중 1장을 고르니까요).');
+  d.cards.forEach((c, i) => {
+    const w = `카드 ${i + 1}(${c.nm || '이름 없음'})`;
+    name(c.nm, w); if (![0, 1, 2].includes(c.r)) E.push(`${w}: 등급을 골라 주세요.`);
+    if (!String(c.ic || '').trim()) W.push(`${w}: 그림(이모지)이 비어 있어요.`);
+    if (!c.fx.length) W.push(`${w}: 효과가 없어요. 골라도 아무 일도 안 일어나요.`);
+    fxs(c.fx, w);
+  });
+  const ids = new Set();
+  if (!d.skins.length) E.push('스킨이 하나도 없어요.');
+  if (!d.skins.some(s => s.parts === undefined && s.boss === undefined)) E.push('처음부터 가진 스킨이 하나는 있어야 해요.');
+  d.skins.forEach((s, i) => {
+    const w = `스킨 ${i + 1}(${s.nm || '이름 없음'})`;
+    name(s.nm, w); color(s.c, w); color(s.a, w);
+    if (ids.has(s.id)) E.push(`${w}: 겹치는 스킨이 있어요. 지우고 다시 만들어 주세요.`); ids.add(s.id);
+    if (!d.bodies[s.body]) E.push(`${w}: 차 종류를 골라 주세요.`);
+    if (s.parts !== undefined) num(s.parts, w + ' 가격', 0, 100000);
+    if (s.boss !== undefined && !d.regions[s.boss]) E.push(`${w}: 해금 조건의 지역이 없어요. 다른 지역을 골라 주세요.`);
+  });
+  d.items.forEach((it, i) => {
+    const w = `아이템 ${i + 1}(${it.nm || '이름 없음'})`;
+    name(it.nm, w); if (!d.slots[it.slot]) E.push(`${w}: 장착 자리를 골라 주세요.`);
+    if (ids.has(it.id)) E.push(`${w}: 겹치는 아이템이 있어요. 지우고 다시 만들어 주세요.`); ids.add(it.id);
+    fxs(it.fx, w, true);
+  });
+  Object.entries(d.slots).forEach(([k, v]) => name(v, '장착 자리'));
+  const U = d.upgrades;
+  num(U.max, '강화 최대 레벨', 1, 20); num(U.costBase, '첫 강화 비용', 0, 100000); num(U.costStep, '레벨마다 느는 비용', 0, 100000); num(d.itemPrice, '아이템 가격', 0, 100000);
+  U.list.forEach(u => { name(u.nm, '강화 항목'); num(u.per, `강화 ${u.nm} 레벨당 수치`, 0); });
+  Object.values(d.bodies).forEach(b => { name(b.nm, '차 종류'); num(b.spd, `${b.nm} 최고 속도`, 0.3, 3); num(b.grip, `${b.nm} 핸들링`, 0.3, 3); num(b.hp, `${b.nm} 추가 HP`, 0, 1000); });
+  const R = d.rules;
+  num(R.startHp, '시작 HP', 1, 10000); ['race', 'obs', 'boss'].forEach(k => num(R.len[k], `${TYPES.find(t => t[0] === k)[1]} 길이`, 200, 5000));
+  ['race', 'obs', 'boss', 'perStage'].forEach(k => num(R.reward[k], '보상 부품', 0, 10000));
+  num(R.timeBase, '장애물 기본 여유 시간', -60, 120); num(R.clearHeal, '통과 후 회복', 0, 10000); num(R.dropChance, '아이템이 떨어질 확률', 0, 1);
+  OBS.forEach(([k, n]) => num(d.damage[k], `${n} 피해량`, 0, 1000));
+  ['title', 'garage', 'result'].forEach(k => song(d.music[k], { title: '타이틀 음악', garage: '차고 음악', result: '결과 화면 음악' }[k]));
+  d.music.tracks.forEach(t => {
+    name(t.name, '음악');
+    if (t.size > 50 * MB) E.push(`음악 '${t.name}': ${(t.size / MB).toFixed(1)}MB라서 너무 커요 (50MB까지). 더 작은 파일로 바꿔 주세요.`);
+    else if (t.size > 10 * MB) W.push(`음악 '${t.name}': ${(t.size / MB).toFixed(1)}MB예요. 10MB가 넘으면 저장소가 무거워지고 게시가 느리거나 실패할 수 있어요.`);
+  });
+  return { E: [...new Set(E)], W: [...new Set(W)] };
+}
+
+/* ---------- form pieces (every input carries data-p = where its value lives) ---------- */
+const help = h => h ? `<small>${h}</small>` : '';
+const opt = (list, cur) => list.map(([v, n]) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(n)}</option>`).join('');
+const fText = (l, p, h) => `<label class="f"><span>${l}</span><input type="text" data-p="${p}" value="${esc(get(p))}">${help(h)}</label>`;
+const fColor = (l, p) => `<label class="f"><span>${l}</span><input type="color" data-p="${p}" value="${isColor(get(p)) ? get(p) : '#888888'}"></label>`;
+const fSel = (l, p, list, h, rr) => `<label class="f"><span>${l}</span><select data-p="${p}" ${typeof get(p) === 'number' ? 'data-n' : ''} ${rr ? 'data-r' : ''}>${opt(list, get(p))}</select>${help(h)}</label>`;
+function fNum(l, p, min, max, step = 1, h = '', scale = 1) {
+  const raw = get(p), v = Number.isFinite(raw) ? +(raw * scale).toFixed(4) : '';
+  return `<div class="f"><span>${l}</span><div class="nr"><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-p="${p}" data-s="${scale}" aria-label="${esc(l)}"><input type="number" step="any" value="${v}" data-p="${p}" data-s="${scale}" aria-label="${esc(l)} 숫자"></div>${help(h)}</div>`;
+}
+const songs = () => [['', '없음 (조용히)'], ...D.music.tracks.map(t => [t.file, t.name])];
+const btn = (a, p, label, cls = '', extra = '') => `<button class="btn ${cls}" data-a="${a}" data-p="${p}" ${extra}>${label}</button>`;
+const tools = (p, canDel = true) => `<div class="acts">${btn('dup', p, '⧉ 복제')}${btn('del', p, '🗑 삭제', 'danger', canDel ? '' : 'disabled')}</div>`;
+function describe(fx) {
+  return fx.map(f => { const e = EFFECTS[f.effect]; if (!e) return ''; const v = e.pct ? Math.round(f.value * 100) : f.value; return e.t.replace('+{v}', v < 0 ? String(v) : '+' + v).replace('{v}', v); }).filter(Boolean).join(', ');
+}
+function fxRows(p, item) {
+  const list = Object.entries(EFFECTS).filter(([, e]) => !(item && e.run)).map(([k, e]) => [k, e.nm]);
+  return get(p + '.fx').map((f, j) => {
+    const q = `${p}.fx.${j}`, e = EFFECTS[f.effect] || {};
+    const val = e.none ? '<div class="f"><span>얼마나</span><small style="min-height:44px;display:flex;align-items:center">수치가 필요 없는 효과예요</small></div>'
+      : e.pct ? fNum('얼마나 (%)', q + '.value', 0, e.cap || 100, 1, '', 100) : fNum('얼마나', q + '.value', 0, e.max || 100, 1);
+    return `<div class="fx">${fSel('효과 종류', q + '.effect', e.nm ? list : [['', '고르세요'], ...list], '', true)}${val}<button class="btn icon danger" data-a="del" data-p="${q}" aria-label="이 효과 지우기">🗑</button></div>`;
+  }).join('') + `<button class="add sm" data-a="add" data-p="${p}.fx" data-t="fx">＋ 효과 추가</button>`;
+}
+
+/* ---------- templates for new things ---------- */
+const TPL = {
+  region: () => ({ name: '새 지역', sky: '#c7e6ff', ground: '#7fbf6a', road: '#4a4f66', scenery: 'city', hazard: 'oil', boss: { name: '새 보스', trick: 'cone', body: 'sports', c: '#ff5a4e', a: '#ffffff', desc: '뒤로 고깔을 떨어뜨려요.' }, music: { normal: '', boss: '' }, map: { mode: 'random', stages: [] } }),
+  card: () => ({ r: 0, ic: '⭐', nm: '새 카드', ds: '최고 속도 +5%', fx: [{ effect: 'spd', value: 0.05 }] }),
+  skin: () => ({ id: uid('skin'), nm: '새 스킨', body: 'sports', c: '#ff7ab6', a: '#ffffff', parts: 30 }),
+  item: () => ({ id: uid('item'), slot: 'front', ic: '🔩', nm: '새 아이템', ds: '부품 줍는 범위 +2', fx: [{ effect: 'magnet', value: 2 }] }),
+  fx: () => ({ effect: 'spd', value: 0.05 }),
+  stage: (b) => stageOf(D.regions[+b.dataset.r], 'race'),
+};
+function stageOf(R, type) {
+  const w = { cone: 1, barrel: 1, pothole: 1, rock: 1, car: 1, oil: 0, ice: 0 };
+  w[R.hazard] = (w[R.hazard] || 0) + 1;
+  return { type, len: D.rules.len[type], time: 0, w, sky: R.sky, ground: R.ground };
+}
+
+/* ---------- views ---------- */
+const VIEWS = {
+  region: () => `
+    <section class="card"><h3>게임 문구</h3><p class="lead">타이틀 화면과 모두 이겼을 때 보이는 글이에요.</p><div class="grid" style="margin-top:12px">${fText('타이틀 화면 문구', 'title.tag')}${fText('모두 이겼을 때 문구', 'title.win')}</div></section>
+    ${D.regions.map((R, i) => `<section class="card">
+      <div class="rhead"><div class="thumb" style="background:linear-gradient(${R.sky} 50%,${R.ground} 50%)"></div><h3><span data-show="regions.${i}.name">${esc(R.name)}</span><small>${i + 1}번째 지역 · 마지막에 보스</small></h3>${tools('regions.' + i, D.regions.length > 1)}</div>
+      <div class="grid">${fText('지역 이름', `regions.${i}.name`)}${fSel('풍경', `regions.${i}.scenery`, SCENERY, '길가에 놓이는 건물·나무 모양')}${fSel('지역 특수 장애물', `regions.${i}.hazard`, HAZARD, '무작위 장애물 구간에 섞여 나와요')}
+        ${fColor('하늘 색', `regions.${i}.sky`)}${fColor('땅 색', `regions.${i}.ground`)}${fColor('도로 색', `regions.${i}.road`)}</div>
+      <h4>보스</h4>
+      <div class="grid">${fText('보스 이름', `regions.${i}.boss.name`)}${fText('보스 설명', `regions.${i}.boss.desc`, '보스전 출발 전에 보여요')}${fSel('보스 차 종류', `regions.${i}.boss.body`, Object.entries(D.bodies).map(([k, b]) => [k, b.nm]))}
+        ${fSel('보스 기술', `regions.${i}.boss.trick`, TRICKS, '보스가 달리면서 뒤로 떨어뜨려요')}${fColor('보스 차 색', `regions.${i}.boss.c`)}${fColor('보스 포인트 색', `regions.${i}.boss.a`)}</div>
+    </section>`).join('')}
+    <button class="add" data-a="add" data-p="regions" data-t="region">＋ 새 지역 추가 (보스 정보도 같이 들어가요)</button>`,
+
+  card: () => `<p class="lead">카드를 누르면 고칠 수 있어요. 구간을 통과할 때마다 3장 중 1장을 골라요. 희귀·영웅 카드는 드물게 나와요.</p>
+    <div class="cgrid">${D.cards.map((c, i) => `<button class="gcard r${c.r}" data-a="edit" data-t="card" data-p="cards.${i}"><span class="band">${RAR[c.r] || '?'}</span><span class="ic">${esc(c.ic)}</span><b>${esc(c.nm)}</b><small>${esc(c.ds)}</small></button>`).join('')}
+    <button class="gcard addc" data-a="add" data-p="cards" data-t="card" data-open="card">＋<b>새 카드</b></button></div>`,
+
+  price: () => { const U = D.upgrades, R = D.rules; return `
+    <section class="card"><h3>차고 강화</h3><p class="lead">부품으로 사는 영구 강화예요. 비용 = 첫 비용 + 레벨 × 늘어나는 비용</p>
+      <div class="grid" style="margin-top:12px">${fNum('최대 레벨', 'upgrades.max', 1, 20, 1)}${fNum('첫 강화 비용 (부품)', 'upgrades.costBase', 0, 100)}${fNum('레벨마다 늘어나는 비용', 'upgrades.costStep', 0, 100)}${fNum('장착 아이템 가격 (부품)', 'itemPrice', 0, 300)}</div>
+      ${U.list.map((u, i) => { const pct = u.k !== 'body'; return `<h4>${esc(u.nm)}</h4><div class="grid">${fText('이름', `upgrades.list.${i}.nm`)}${fText('설명', `upgrades.list.${i}.ds`, '차고에 보이는 글')}${pct ? fNum('레벨당 올라가는 양 (%)', `upgrades.list.${i}.per`, 0, 30, 1, '', 100) : fNum('레벨당 올라가는 HP', `upgrades.list.${i}.per`, 0, 100)}</div>`; }).join('')}
+    </section>
+    <section class="card"><h3>차 종류</h3><p class="lead">스킨마다 차 종류가 있어요. 100 = 보통.</p>
+      ${Object.entries(D.bodies).map(([k, b]) => `<h4>${esc(b.nm)}</h4><div class="grid">${fText('이름', `bodies.${k}.nm`)}${fText('설명', `bodies.${k}.ds`)}${fNum('최고 속도', `bodies.${k}.spd`, 50, 150, 1, '', 100)}${fNum('핸들링', `bodies.${k}.grip`, 50, 150, 1, '', 100)}${fNum('추가 HP', `bodies.${k}.hp`, 0, 100)}</div>`).join('')}
+    </section>
+    <section class="card"><h3>기본 규칙</h3>
+      <div class="grid" style="margin-top:12px">${fNum('시작 HP', 'rules.startHp', 10, 300)}${fNum('통과 후 HP 회복', 'rules.clearHeal', 0, 100)}${fNum('아이템이 떨어질 확률 (%)', 'rules.dropChance', 0, 100, 1, '보스는 항상 떨어뜨려요', 100)}
+        ${fNum('경주 구간 길이', 'rules.len.race', 300, 3000, 50)}${fNum('장애물 구간 길이', 'rules.len.obs', 300, 3000, 50)}${fNum('보스 구간 길이', 'rules.len.boss', 300, 3000, 50)}
+        ${fNum('장애물 구간 여유 시간 (초)', 'rules.timeBase', -20, 60, 1, '길이로 정한 시간에 더해져요')}
+        ${fNum('경주 통과 보상 (부품)', 'rules.reward.race', 0, 100)}${fNum('장애물 통과 보상 (부품)', 'rules.reward.obs', 0, 100)}${fNum('보스 격파 보상 (부품)', 'rules.reward.boss', 0, 200)}${fNum('뒤 구간일수록 더 주는 보상', 'rules.reward.perStage', 0, 20, 1, '구간 번호 × 이 값만큼 더 줘요')}</div>
+    </section>`; },
+
+  skin: () => `
+    <section class="card"><h3>스킨</h3><p class="lead">누르면 이름·색·차 종류·여는 방법을 고칠 수 있어요.</p>
+      <div class="cgrid" style="margin-top:12px">${D.skins.map((s, i) => `<button class="gcard" data-a="edit" data-t="skin" data-p="skins.${i}"><span class="sw" style="background:${s.c};--a:${s.a}"></span><b>${esc(s.nm)}</b><small>${esc((D.bodies[s.body] || {}).nm || '?')} · ${s.boss !== undefined ? `${esc((D.regions[s.boss] || {}).name || '?')} 보스 처치` : s.parts !== undefined ? `⚙ ${s.parts}` : '처음부터'}</small></button>`).join('')}
+      <button class="gcard addc" data-a="add" data-p="skins" data-t="skin" data-open="skin">＋<b>새 스킨</b></button></div></section>
+    <section class="card"><h3>장착 아이템</h3><p class="lead">차고에서 부품으로 사거나 보스·구간에서 얻어요.</p>
+      ${Object.entries(D.slots).map(([k, n]) => `<p class="slotname">${esc(n)}</p><div class="cgrid" style="margin-top:8px">${D.items.map((it, i) => it.slot !== k ? '' : `<button class="gcard" data-a="edit" data-t="item" data-p="items.${i}"><span class="ic" style="margin-top:14px">${esc(it.ic)}</span><b>${esc(it.nm)}</b><small>${esc(it.ds)}</small></button>`).join('')}</div>`).join('')}
+      <button class="add" style="width:100%;margin-top:14px" data-a="add" data-p="items" data-t="item" data-open="item">＋ 새 아이템</button>
+      <h4>장착 자리 이름</h4><div class="grid">${Object.keys(D.slots).map(k => fText('자리 이름', `slots.${k}`)).join('')}</div></section>`,
+
+  map: () => `
+    <p class="lead">지역마다 구간 구성을 정해요. [무작위]는 지금처럼 구간 1~4가 경주·장애물 중 무작위(둘 다 꼭 들어감)이고 5번째가 보스전이에요.</p>
+    ${D.regions.map((R, i) => `<section class="card"><h3>${esc(R.name)}</h3>
+      <div class="seg" role="group" aria-label="구간 구성 방식"><button data-a="mode" data-p="regions.${i}" data-v="random" aria-pressed="${R.map.mode !== 'custom'}">무작위</button><button data-a="mode" data-p="regions.${i}" data-v="custom" aria-pressed="${R.map.mode === 'custom'}">직접 지정</button></div>
+      ${R.map.mode !== 'custom' ? '<p class="lead">무작위 5구간: 경주/장애물 4개 + 보스전</p>' : R.map.stages.map((s, k) => { const p = `regions.${i}.map.stages.${k}`; return `<div class="stage"><div class="sno">${k + 1}</div><div>
+        <div class="grid">${fSel('구간 종류', p + '.type', TYPES, '', true)}${fNum('길이', p + '.len', 300, 3000, 50, '1100이 보통')}${fColor('하늘 색', p + '.sky')}${fColor('땅 색', p + '.ground')}
+        ${s.type === 'obs' ? fNum('제한 시간 더하기/빼기 (초)', p + '.time', -30, 60, 1, '빼면 더 어려워요') : ''}</div>
+        ${s.type === 'obs' ? `<div class="wgrid">${OBS.map(([k2, n]) => fNum(`${n} 비율`, `${p}.w.${k2}`, 0, 5, 1)).join('')}</div><small class="muted">비율이 클수록 그 장애물이 자주 나와요. 0이면 안 나와요.</small>` : ''}
+        <div class="acts">${btn('mv', p, '↑ 위로', '', `data-d="-1" ${k ? '' : 'disabled'}`)}${btn('mv', p, '↓ 아래로', '', `data-d="1" ${k < R.map.stages.length - 1 ? '' : 'disabled'}`)}${btn('dup', p, '⧉ 복제')}${btn('del', p, '🗑 삭제', 'danger')}</div>
+      </div></div>`; }).join('') + `<button class="add sm" data-a="add" data-p="regions.${i}.map.stages" data-t="stage" data-r="${i}">＋ 구간 추가</button>`}
+    </section>`).join('')}
+    <section class="card"><h3>장애물 피해량</h3><p class="lead">부딪혔을 때 줄어드는 HP예요. 빙판·기름은 0이면 미끄러지기만 해요.</p>
+      <div class="grid" style="margin-top:12px">${OBS.map(([k, n]) => fNum(n, 'damage.' + k, 0, 60)).join('')}</div></section>`,
+
+  music: () => `
+    <section class="card drop" id="drop"><b style="font-size:17px">mp3 파일을 여기로 끌어다 놓거나</b><button class="btn primary big" data-a="pick">🎵 파일 고르기</button><small class="muted">파일 하나가 10MB를 넘으면 경고해요. 저장소가 무거워지고 게시가 실패할 수 있어요.</small></section>
+    <section class="card"><h3>음악 목록</h3>${D.music.tracks.length ? '' : '<p class="lead">아직 음악이 없어요. 음악이 없으면 게임은 조용해요.</p>'}
+      ${D.music.tracks.map((t, i) => `<div class="track"><button class="btn icon" data-a="play" data-p="${esc(t.file)}" aria-label="미리듣기">${playing === t.file ? '■' : '▶'}</button>
+        <div>${fText('보여줄 이름', `music.tracks.${i}.name`)}<small>${fmtDur(t.dur)} · ${(t.size / MB).toFixed(1)}MB ${t.size > 10 * MB ? '⚠️ 큼' : ''} ${uploads().includes(t.file) ? '<span class="new">· 새 파일 (게시 전)</span>' : ''}</small></div>
+        <span></span><button class="btn icon danger" data-a="deltrack" data-p="${i}" aria-label="음악 지우기">🗑</button></div>`).join('')}</section>
+    <section class="card"><h3>화면별 음악</h3><p class="lead">고르지 않은 화면은 조용해요. 화면이 바뀌면 부드럽게 넘어가요.</p>
+      <div class="grid" style="margin-top:12px">${fSel('타이틀 화면', 'music.title', songs())}${fSel('차고', 'music.garage', songs())}${fSel('결과 화면 (주행 끝)', 'music.result', songs())}</div>
+      ${D.regions.map((R, i) => `<h4>${esc(R.name)}</h4><div class="grid">${fSel('일반 구간', `regions.${i}.music.normal`, songs())}${fSel('보스전', `regions.${i}.music.boss`, songs())}</div>`).join('')}</section>`,
+
+  publish: () => { const v = validate(), ch = changes(), t = token(); return `
+    <section class="card"><h3>1. GitHub 연결</h3>${t ? `<p class="lead">✅ 이 기기에 토큰이 저장돼 있어요. 토큰은 GitHub(api.github.com)에만 보내요.</p><div class="row">${btn('checktoken', '', '토큰 확인')}${btn('cleartoken', '', '토큰 지우기', 'danger')}</div>` : `
+      <p class="lead">처음 한 번만 하면 돼요. GitHub에 올릴 수 있는 '열쇠(토큰)'를 만들어 여기에 넣어요.</p>
+      <ol class="steps">
+        <li>이 기기의 브라우저에서 <b>github.com</b>에 로그인해요.</li>
+        <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">여기를 눌러 토큰 만드는 화면</a>을 열어요. (직접 가려면: 오른쪽 위 동그란 프로필 사진 → <b>Settings</b> → 왼쪽 메뉴 맨 아래 <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → 초록 버튼 <b>Generate new token</b>)</li>
+        <li><b>Token name</b> 칸에 <code>게임 편집기</code>처럼 아무 이름이나 적어요. <b>Expiration</b>(만료)은 원하는 기간(예: 90 days)을 골라요.</li>
+        <li><b>Repository access</b>에서 <b>Only select repositories</b>를 누르고, 목록에서 <b>car-roguelike</b>를 골라요.</li>
+        <li><b>Permissions</b> → <b>Repository permissions</b>를 펼쳐요. <b>Contents</b> 줄의 오른쪽 선택 칸을 <b>Read and write</b>로 바꿔요. (Metadata는 저절로 Read-only가 돼요. 다른 것은 건드리지 않아요.)</li>
+        <li>맨 아래 초록 버튼 <b>Generate token</b>을 누르고, 확인 창이 뜨면 한 번 더 눌러요.</li>
+        <li><code>github_pat_</code>로 시작하는 긴 글자가 나와요. 옆의 복사 버튼을 눌러요. (이 화면을 닫으면 다시 볼 수 없어요)</li>
+        <li>아래 칸에 붙여넣고 <b>저장하고 확인</b>을 눌러요.</li>
+      </ol>
+      <p class="muted">토큰은 이 기기에만 저장되고 GitHub 말고는 어디에도 보내지 않아요. 다른 사람에게 보여주지 마세요. 기간이 끝나면 같은 방법으로 새로 만들어요.</p>
+      <div class="row"><input type="password" id="tok" autocomplete="off" placeholder="github_pat_…" style="flex:1;min-width:200px" aria-label="토큰">${btn('savetoken', '', '저장하고 확인', 'primary')}</div>`}</section>
+    <section class="card"><h3>2. 바뀐 내용</h3>${ch.length ? `<ul class="msgs">${ch.map(c => `<li>${esc(c.t)}</li>`).join('')}</ul>` : '<p class="lead">아직 바뀐 것이 없어요.</p>'}</section>
+    <section class="card"><h3>3. 검사 결과</h3><ul class="msgs">${v.E.map(e => `<li class="e">❌ ${esc(e)}</li>`).join('')}${v.W.map(e => `<li class="w">⚠️ ${esc(e)}</li>`).join('')}${v.E.length || v.W.length ? '' : '<li class="ok">✅ 문제 없어요</li>'}</ul>
+      ${v.E.length ? '<p class="muted">❌ 오류를 모두 고쳐야 게시할 수 있어요.</p>' : ''}</section>
+    <div class="row">${btn('publish', '', '🚀 게시하기', 'primary big', v.E.length || !ch.length || !t ? 'disabled' : '')}${btn('discard', '', '초안 버리기', 'danger', ch.length ? '' : 'disabled')}<a class="btn" href="../" target="_blank" rel="noopener">게임 열기</a></div>
+    <section class="card"><h3>되돌리기</h3><p class="lead">예전에 게시한 버전으로 게임을 되돌려요. 되돌리기도 새 기록으로 남아서 다시 되돌릴 수 있어요.</p>
+      <div class="row">${btn('history', '', '최근 게시 기록 불러오기', '', t ? '' : 'disabled')}</div>
+      ${HIST ? `<div class="hist">${HIST.length ? HIST.map((h, i) => `<div><span><b>${esc(h.msg)}</b><small>${esc(h.date)}</small></span>${btn('restore', String(i), '이 버전으로', '', i ? '' : 'disabled title="지금 버전"')}</div>`).join('') : '<p class="lead">기록이 없어요.</p>'}</div>` : ''}
+    </section>`; },
+};
+const EDITS = {
+  card: p => [get(p).nm || '카드', `<div class="grid">${fText('그림 (이모지)', p + '.ic', '키보드의 이모지 버튼으로 넣어요')}${fText('카드 이름', p + '.nm')}${fSel('등급', p + '.r', RAR.map((n, i) => [i, n]), '희귀·영웅은 드물게 나와요', true)}${fText('설명', p + '.ds', '효과를 바꾸면 저절로 채워져요')}</div><h4>효과</h4>${fxRows(p)}<div class="row">${tools(p, D.cards.length > 3)}</div>`],
+  skin: p => { const s = get(p), how = s.boss !== undefined ? 'boss' : s.parts !== undefined ? 'parts' : 'free'; return [s.nm || '스킨', `<div class="grid">${fText('스킨 이름', p + '.nm')}${fSel('차 종류', p + '.body', Object.entries(D.bodies).map(([k, b]) => [k, `${b.nm} (${b.ds})`]))}${fColor('차 색', p + '.c')}${fColor('포인트 색', p + '.a')}
+    <label class="f"><span>여는 방법</span><select data-u="${p}">${opt([['free', '처음부터 가짐'], ['parts', '부품으로 사기'], ['boss', '보스를 이기면 열림']], how)}</select></label>
+    ${how === 'parts' ? fNum('가격 (부품)', p + '.parts', 0, 200) : how === 'boss' ? fSel('어느 지역 보스?', p + '.boss', D.regions.map((R, i) => [i, R.name])) : ''}</div><div class="row">${tools(p, D.skins.length > 1)}</div>`]; },
+  item: p => [get(p).nm || '아이템', `<div class="grid">${fText('그림 (이모지)', p + '.ic')}${fText('아이템 이름', p + '.nm')}${fSel('장착 자리', p + '.slot', Object.entries(D.slots), '', true)}${fText('설명', p + '.ds', '효과를 바꾸면 저절로 채워져요')}</div><h4>효과</h4>${fxRows(p, true)}<div class="row">${tools(p)}</div>`],
+};
+function render() {
+  $('#tabs').innerHTML = TABS.map(([k, ic, n]) => `<button class="tab" data-a="tab" data-p="${k}" ${k === tab ? 'aria-current="page"' : ''}><i aria-hidden="true">${ic}</i>${n}</button>`).join('');
+  $('#ttl').textContent = TABS.find(t => t[0] === tab)[2];
+  const focus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.p;
+  $('#view').innerHTML = VIEWS[tab]();
+  const m = $('#modal');
+  if (M && get(M.p)) { const [t, html] = EDITS[M.kind](M.p); $('#mttl').textContent = t; $('#mbody').innerHTML = html; m.hidden = false; }
+  else { M = null; m.hidden = true; }
+  if (focus) { const el = document.querySelector(`[data-p="${CSS.escape(focus)}"]:not([type=range])`); if (el) el.focus({ preventScroll: true }); }
+  updateTop();
+}
+
+/* ---------- editing ---------- */
+function afterFx(p) { const m = p.match(/^((?:cards|items)\.\d+)\.fx/); if (m) { const o = get(m[1]); o.ds = describe(o.fx); const el = document.querySelector(`[data-p="${m[1]}.ds"]`); if (el) el.value = o.ds; } }
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.u) { // skin unlock method
+    snap(true); const s = get(el.dataset.u);
+    delete s.parts; delete s.boss;
+    if (el.value === 'parts') s.parts = 30; else if (el.value === 'boss') s.boss = 0;
+    persist(); return render();
+  }
+  const p = el.dataset.p; if (!p) return;
+  snap();
+  let v = el.value;
+  if (el.type === 'range' || el.type === 'number') {
+    v = el.value === '' ? NaN : +el.value / (+el.dataset.s || 1);
+    if (Number.isFinite(v)) v = +v.toFixed(6);
+    for (const o of document.querySelectorAll(`input[data-p="${CSS.escape(p)}"]`)) if (o !== el && el.value !== '') o.value = el.value;
+  } else if (el.hasAttribute('data-n')) v = +v;
+  put(p, v);
+  for (const o of document.querySelectorAll(`[data-show="${CSS.escape(p)}"]`)) o.textContent = v;
+  afterFx(p);
+  persist();
+  if (el.hasAttribute('data-r')) render();
+});
+const ACT = {
+  tab: p => { tab = p; M = null; window.scrollTo(0, 0); render(); },
+  edit: (p, b) => { M = { kind: b.dataset.t, p }; render(); },
+  close: () => { M = null; render(); },
+  undo: () => undoRedo(hist, fut), redo: () => undoRedo(fut, hist),
+  add: (p, b) => {
+    snap(true); const list = get(p); list.push(TPL[b.dataset.t](b)); afterFx(p); persist();
+    if (b.dataset.open) M = { kind: b.dataset.open, p: `${p}.${list.length - 1}` };
+    render(); if (!b.dataset.open) toast('추가했어요.');
+  },
+  dup: p => {
+    snap(true); const ks = p.split('.'), i = +ks.pop(), list = get(ks.join('.')), c = clone(list[i]);
+    if (c.id) c.id = uid(c.id.replace(/[^a-z]/g, '').slice(0, 5) || 'x');
+    for (const k of ['nm', 'name']) if (c[k]) c[k] += ' (복사)';
+    list.splice(i + 1, 0, c); afterFx(p); persist();
+    if (M) M.p = `${ks.join('.')}.${i + 1}`;
+    render(); toast('복제했어요.');
+  },
+  del: p => {
+    snap(true); const ks = p.split('.'), i = +ks.pop(), lp = ks.join('.'), list = get(lp);
+    list.splice(i, 1);
+    if (lp === 'regions') for (const s of D.skins) if (s.boss !== undefined) { if (s.boss === i) { delete s.boss; s.parts = 30; } else if (s.boss > i) s.boss--; } // keep skin unlocks pointing at the same region
+    afterFx(p); if (M && (M.p === p || M.p.startsWith(p + '.'))) M = null;
+    persist(); render(); toast('지웠어요. 잘못 지웠으면 ↶ 실행 취소를 누르세요.');
+  },
+  mv: (p, b) => { snap(true); const ks = p.split('.'), i = +ks.pop(), list = get(ks.join('.')), j = i + +b.dataset.d; [list[i], list[j]] = [list[j], list[i]]; persist(); render(); },
+  mode: (p, b) => {
+    snap(true); const R = get(p); R.map.mode = b.dataset.v;
+    if (R.map.mode === 'custom' && !R.map.stages.length) R.map.stages = ['race', 'obs', 'race', 'obs', 'boss'].map(t => stageOf(R, t));
+    persist(); render();
+  },
+  preview: () => {
+    persist();
+    if (validate().E.length) toast('검사 오류가 있어서 미리보기가 이상할 수 있어요. 게시 탭에서 확인하세요.');
+    window.open('../?draft=1', '_blank');
+  },
+  pick: () => $('#file').click(),
+  play: async p => {
+    if (playing === p) { player.pause(); playing = ''; return render(); }
+    const blob = await idbGet(p).catch(() => null);
+    player.src = blob ? URL.createObjectURL(blob) : '../' + p; playing = p;
+    player.play().catch(() => { playing = ''; toast('이 음악을 재생할 수 없어요.'); render(); });
+    render();
+  },
+  deltrack: p => {
+    snap(true); const [t] = D.music.tracks.splice(+p, 1);
+    for (const o of [D.music, ...D.regions.map(R => R.music)]) for (const k in o) if (o[k] === t.file) o[k] = '';
+    if (playing === t.file) { player.pause(); playing = ''; }
+    persist(); render(); toast('음악을 지웠어요. 게시하면 저장소에서도 지워져요.');
+  },
+  savetoken: () => { const v = $('#tok').value.trim(); if (!v) return toast('토큰을 붙여넣어 주세요.'); try { localStorage.setItem(TKEY, v); } catch (e) { return toast('이 기기에 저장하지 못했어요.'); } render(); ACT.checktoken(); },
+  cleartoken: async () => { if (await ask('토큰을 지울까요?', '<p>이 기기에서 토큰이 지워져요. 다시 게시하려면 새로 넣어야 해요.</p>', '지우기')) { localStorage.removeItem(TKEY); HIST = null; render(); } },
+  checktoken: async () => {
+    try { const r = await gh('GET', ''); toast(`연결됐어요: ${r.full_name}. 쓰기 권한은 첫 게시 때 확인돼요.`); }
+    catch (e) { await ask('연결이 안 돼요', `<p>${esc(errText(e))}</p>`, null, '확인'); }
+  },
+  history: async () => {
+    try {
+      const list = await gh('GET', '/commits?path=data/game.json&per_page=12');
+      HIST = list.map(c => ({ sha: c.sha, msg: c.commit.message.split('\n')[0], date: new Date(c.commit.author.date).toLocaleString('ko-KR') }));
+      render();
+    } catch (e) { await ask('기록을 불러오지 못했어요', `<p>${esc(errText(e))}</p>`, null, '확인'); }
+  },
+  restore: async p => {
+    const h = HIST[+p];
+    try {
+      busy('예전 버전을 가져오는 중…');
+      const f = await gh('GET', `/contents/data/game.json?ref=${h.sha}`), text = b64dec(f.content), old = JSON.parse(text);
+      closeAsk();
+      const v = validate(old);
+      if (v.E.length) return ask('되돌릴 수 없어요', `<p>그 버전에 문제가 있어요:</p><ul>${v.E.slice(0, 5).map(e => `<li>${esc(e)}</li>`).join('')}</ul>`, null, '확인');
+      if (!await ask('이 버전으로 되돌릴까요?', `<p><b>${esc(h.date)}</b> 버전<br>${esc(h.msg)}</p><p>게임이 그때 상태로 돌아가요. 지금 편집 중인 초안은 사라져요.</p>`, '되돌리기')) return;
+      await push(text, `게임 되돌리기: ${h.date} 버전으로 복원`, { force: true }, () => { snap(true); D = old; });
+    } catch (e) { await ask('되돌리지 못했어요', `<p>${esc(errText(e))}</p><p>아무것도 바뀌지 않았어요.</p>`, null, '확인'); }
+  },
+  publish: async () => {
+    const v = validate(), ch = changes();
+    if (v.E.length) return toast('먼저 검사 결과의 ❌ 오류를 고쳐 주세요.');
+    if (!await ask('게시할까요?', `<p>바뀐 내용:</p><ul>${ch.map(c => `<li>${esc(c.t)}</li>`).join('')}</ul><p>게시하면 누구나 하는 게임에 반영돼요 (약 1분 걸려요).</p>`, '🚀 게시하기')) return;
+    const msg = `게임 편집기에서 수정: ${ch.slice(0, 4).map(c => c.t).join(' / ')}${ch.length > 4 ? ` 외 ${ch.length - 4}건` : ''}\n\n${ch.map(c => '- ' + c.t).join('\n')}\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`;
+    await push(J(D, null, 2) + '\n', msg, { uploads: uploads(), deletes: deletes() });
+  },
+  discard: async () => {
+    if (!await ask('초안을 버릴까요?', '<p>게시하지 않은 바뀐 내용이 모두 사라지고, 지금 게임에 올라가 있는 상태로 돌아가요.</p>', '버리기')) return;
+    snap(true); D = clone(BASE); persist(); render(); toast('초안을 버렸어요. ↶ 실행 취소로 되살릴 수 있어요.');
+  },
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; e.preventDefault(); ACT[b.dataset.a](b.dataset.p, b); });
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') ACT.close(); });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && M && $('#ask').hidden) ACT.close();
+  const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== 'range';
+  if ((e.ctrlKey || e.metaKey) && !typing && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? ACT.redo() : ACT.undo(); }
+  if ((e.ctrlKey || e.metaKey) && !typing && e.key.toLowerCase() === 'y') { e.preventDefault(); ACT.redo(); }
+});
+
+/* ---------- music files ---------- */
+const player = new Audio(); let playing = '';
+player.onended = () => { playing = ''; render(); };
+const fmtDur = s => Number.isFinite(s) && s > 0 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : '길이 모름';
+const duration = f => new Promise(ok => { const a = new Audio(), u = URL.createObjectURL(f); const done = v => { URL.revokeObjectURL(u); ok(v); }; a.preload = 'metadata'; a.onloadedmetadata = () => done(a.duration); a.onerror = () => done(0); setTimeout(() => done(0), 8000); a.src = u; });
+// Korean or odd file names become a safe ascii name in audio/; the Korean name is kept for display
+const safeName = n => `audio/${(n.replace(/\.[^.]+$/, '').toLowerCase().match(/[a-z0-9]+/g) || ['music']).join('-').slice(0, 24)}-${Date.now().toString(36).slice(-6)}${Math.random().toString(36).slice(2, 4)}.mp3`;
+async function addFiles(files) {
+  for (const f of files) {
+    if (!/\.mp3$/i.test(f.name) && f.type !== 'audio/mpeg') { toast(`${f.name}: mp3 파일만 올릴 수 있어요.`); continue; }
+    const file = safeName(f.name), dur = await duration(f);
+    try { await idbPut(file, f); } catch (e) { toast('이 기기에 음악을 보관하지 못했어요 (저장 공간 부족).'); continue; }
+    snap(true); D.music.tracks.push({ file, name: f.name.replace(/\.[^.]+$/, ''), size: f.size, dur: Math.round(dur) });
+    persist();
+    toast(f.size > 10 * MB ? `⚠️ ${f.name}은 ${(f.size / MB).toFixed(1)}MB예요. 10MB가 넘으면 게시가 느리거나 실패할 수 있어요.` : `${f.name}을 넣었어요. 아래에서 화면에 지정하세요.`);
+  }
+  render();
+}
+$('#file').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+for (const ev of ['dragover', 'dragleave', 'drop']) document.addEventListener(ev, e => {
+  const d = e.target.closest && e.target.closest('#drop'); if (!d) return;
+  e.preventDefault(); d.classList.toggle('over', ev === 'dragover');
+  if (ev === 'drop') addFiles([...e.dataTransfer.files]);
+});
+
+/* ---------- small dialogs ---------- */
+function ask(title, html, okLabel, cancelLabel = '취소') {
+  return new Promise(res => {
+    $('#attl').textContent = title; $('#abody').innerHTML = html;
+    $('#abtns').innerHTML = (okLabel ? `<button class="btn primary" id="aok">${okLabel}</button>` : '') + (cancelLabel ? `<button class="btn" id="ano">${cancelLabel}</button>` : '');
+    $('#ask').hidden = false;
+    const done = v => { closeAsk(); res(v); };
+    if (okLabel) $('#aok').onclick = () => done(true);
+    if (cancelLabel) $('#ano').onclick = () => done(false);
+    ($('#aok') || $('#ano')).focus();
+  });
+}
+function busy(t) { $('#attl').textContent = '잠시만요'; $('#abody').innerHTML = `<p id="astep">${esc(t)}</p>`; $('#abtns').innerHTML = ''; $('#ask').hidden = false; }
+const closeAsk = () => { $('#ask').hidden = true; };
+
+/* ---------- GitHub (only api.github.com ever sees the token) ---------- */
+async function gh(method, path, body) {
+  let r;
+  try { r = await fetch(API + path, { method, headers: { Authorization: 'Bearer ' + token(), Accept: 'application/vnd.github+json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? J(body) : undefined, cache: 'no-store' }); }
+  catch (e) { throw Object.assign(new Error('network'), { status: 0 }); }
+  if (!r.ok) throw Object.assign(new Error('http ' + r.status), { status: r.status });
+  return r.status === 204 ? null : r.json();
+}
+function errText(e) {
+  if (e.conflict) return '다른 곳(다른 기기나 사람)에서 먼저 게임을 고쳐 게시했어요.';
+  if (e.missing) return `저장소에 없는 음악 파일이 있어요: ${e.missing.join(', ')}. 음악 탭에서 지우고 다시 올려 주세요.`;
+  if (e.nofile) return `이 기기에 음악 파일이 남아 있지 않아요 (${e.nofile}). 음악 탭에서 지우고 다시 올려 주세요.`;
+  if (e instanceof SyntaxError) return '받아온 게임 정보가 깨져 있어요.';
+  if (e.status === 401) return '토큰이 틀렸거나 기간이 끝났어요. 토큰을 지우고 새로 만들어 넣어 주세요.';
+  if (e.status === 403 || e.status === 404) return '권한이 부족해요. 토큰을 만들 때 car-roguelike 저장소를 고르고 Contents를 Read and write로 했는지 확인해 주세요.';
+  if (e.status === 409 || e.status === 422) return '올리는 사이에 저장소가 바뀌었어요. 잠시 뒤 다시 게시해 주세요.';
+  if (e.status === 413) return '파일이 너무 커서 올릴 수 없어요.';
+  if (!e.status) return '인터넷 연결이 끊겼거나 GitHub에 닿지 않아요. 연결을 확인하고 다시 시도해 주세요.';
+  return `GitHub 오류(${e.status})가 났어요. 잠시 뒤 다시 시도해 주세요.`;
+}
+const b64 = text => { const u = new TextEncoder().encode(text); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const blobB64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+const step = t => { const el = $('#astep'); if (el) el.textContent = t; };
+// One commit via the Git Data API: blobs -> tree -> commit -> move main. Only the last call changes the repo,
+// so a failure anywhere leaves GitHub exactly as it was.
+async function pushData(text, message, { uploads = [], deletes = [], force = false }) {
+  step('GitHub 최신 상태를 확인하는 중…');
+  const head = (await gh('GET', '/git/ref/heads/main')).object.sha;
+  const commit = await gh('GET', `/git/commits/${head}`);
+  const cur = await gh('GET', `/contents/data/game.json?ref=${head}`).catch(e => e.status === 404 ? null : Promise.reject(e));
+  if (!force && cur && b64dec(cur.content) !== meta.baseText) throw Object.assign(new Error('conflict'), { conflict: true });
+  const listing = await gh('GET', `/contents/audio?ref=${head}`).catch(e => e.status === 404 ? [] : Promise.reject(e));
+  const have = new Set(listing.map(f => f.path));
+  const missing = JSON.parse(text).music.tracks.map(t => t.file).filter(f => !have.has(f) && !uploads.includes(f));
+  if (missing.length) throw Object.assign(new Error('missing'), { missing });
+  step('게임 정보를 올리는 중…');
+  const tree = [{ path: 'data/game.json', mode: '100644', type: 'blob', sha: (await gh('POST', '/git/blobs', { content: b64(text), encoding: 'base64' })).sha }];
+  for (const [n, f] of uploads.entries()) {
+    step(`음악을 올리는 중… (${n + 1}/${uploads.length})`);
+    const blob = await idbGet(f).catch(() => null);
+    if (!blob) throw Object.assign(new Error('nofile'), { nofile: f });
+    tree.push({ path: f, mode: '100644', type: 'blob', sha: (await gh('POST', '/git/blobs', { content: await blobB64(blob), encoding: 'base64' })).sha });
+  }
+  for (const f of deletes) if (have.has(f)) tree.push({ path: f, mode: '100644', type: 'blob', sha: null });
+  step('하나의 기록으로 묶는 중…');
+  const nt = await gh('POST', '/git/trees', { base_tree: commit.tree.sha, tree });
+  const nc = await gh('POST', '/git/commits', { message, tree: nt.sha, parents: [head] });
+  step('게시하는 중…');
+  await gh('PATCH', '/git/refs/heads/main', { sha: nc.sha, force: false });
+  return nc.sha;
+}
+async function push(text, message, opts, onOk) {
+  busy('준비하는 중…');
+  try { await pushData(text, message, opts); }
+  catch (e) {
+    closeAsk();
+    if (e.conflict) {
+      if (await ask('다른 곳에서 먼저 바뀌었어요', '<p>내가 편집을 시작한 뒤에 다른 기기나 사람이 게임을 게시했어요. 그대로 게시하면 그쪽에서 고친 내용이 사라져요.</p><p>먼저 초안을 버리고 최신 상태에서 다시 고치는 것이 안전해요.</p>', '그래도 덮어쓰기', '취소')) return push(text, message, { ...opts, force: true }, onOk);
+      return;
+    }
+    return ask('게시하지 못했어요', `<p>${esc(errText(e))}</p><p>걱정 마세요. 아무것도 반쯤 올라가지 않았어요. 초안도 그대로 있어요.</p>`, null, '확인');
+  }
+  if (onOk) onOk();
+  meta = { baseText: text, at: Date.now() }; BASE = JSON.parse(text); HIST = null;
+  persist(); render();
+  idbKeys().then(ks => ks.forEach(k => { if (!D.music.tracks.some(t => t.file === k)) idbDel(k); })).catch(() => {});
+  ask('게시했어요! 🎉', '<p>약 1분 뒤에 게임에 반영돼요. 바로 안 바뀌면 잠시 뒤 새로고침해 주세요.</p><p><a href="../" target="_blank" rel="noopener">▶ 게임 열기</a></p>', null, '확인');
+}
+
+/* ---------- start ---------- */
+(async () => {
+  let text;
+  try { const r = await fetch('../data/game.json', { cache: 'no-cache' }); if (!r.ok) throw 0; text = await r.text(); JSON.parse(text); }
+  catch (e) { $('#ttl').textContent = '불러오지 못했어요'; $('#view').innerHTML = '<section class="card"><h3>게임 정보를 불러오지 못했어요</h3><p class="lead">인터넷 연결을 확인하고 다시 시도해 주세요.</p><div class="row"><button class="btn primary" onclick="location.reload()">다시 시도</button></div></section>'; return; }
+  let draft = null;
+  try { meta = JSON.parse(localStorage.getItem(MKEY)) || {}; draft = JSON.parse(localStorage.getItem(DKEY)); } catch (e) { meta = {}; draft = null; }
+  // an untouched draft follows the published file, except right after this device published (Pages takes ~1 min)
+  if (draft && meta.baseText && J(draft) === J(JSON.parse(meta.baseText)) && Date.now() - (meta.at || 0) > 5 * 60e3) draft = null;
+  if (!draft || !meta.baseText) { meta = { baseText: text }; draft = JSON.parse(text); }
+  D = draft; BASE = JSON.parse(meta.baseText);
+  persist(); render();
+})();
+</script>
+</body>
+</html>
