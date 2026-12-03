@@ -1,27 +1,66 @@
 {
   "version": 2,
   "title": {
-    "tag": "구간을 깨고 코인을 모아 멋진 차를 모아 보세요.",
+    "tag": "구간 클리어하고 차 모으기",
     "win": "모든 구간을 깼어요!"
   },
   "rules": {
-    "len": { "race": 1100, "obs": 1300, "boss": 1300 },
+    "len": {
+      "race": 1100,
+      "obs": 1300,
+      "boss": 1300
+    },
     "timeBase": 8,
-    "drift": { "minSpd": 15, "t1": 0.7, "t2": 1.4, "t3": 2.2, "b1": 0.5, "b2": 0.9, "b3": 1.4, "pow": 1.25 },
-    "start": { "win": 0.4, "boost": 1.2, "stall": 1 },
-    "slip": { "dist": 14, "pow": 1.08, "nitro": 14 },
-    "near": { "gap": 1.5, "nitro": 15 },
-    "jump": { "n": 2, "lift": 9, "tilt": 3, "boost": 0.8 },
-    "grade": { "S": 12, "A": 6, "coinS": 30, "coinA": 15, "coinB": 0 }
+    "drift": {
+      "minSpd": 15,
+      "t1": 0.7,
+      "t2": 1.4,
+      "t3": 2.2,
+      "b1": 0.5,
+      "b2": 0.9,
+      "b3": 1.4,
+      "pow": 1.25
+    },
+    "start": {
+      "win": 0.4,
+      "boost": 1.2,
+      "stall": 1
+    },
+    "slip": {
+      "dist": 14,
+      "pow": 1.08,
+      "nitro": 14
+    },
+    "near": {
+      "gap": 1.5,
+      "nitro": 15
+    },
+    "jump": {
+      "n": 2,
+      "lift": 9,
+      "tilt": 3,
+      "boost": 0.8
+    },
+    "grade": {
+      "S": 12,
+      "A": 6,
+      "coinS": 30,
+      "coinA": 15,
+      "coinB": 0
+    }
   },
   "stars": {
-    "race3": 1, "race2": 2, "race1": 3,
-    "obs3": 0.4, "obs2": 0.15,
-    "boss3": 0.75, "boss2": 0.5
+    "race3": 1,
+    "race2": 2,
+    "race1": 3,
+    "obs3": 0.4,
+    "obs2": 0.15,
+    "boss3": 0.75,
+    "boss2": 0.5
   },
   "economy": {
     "startCar": "c01",
-    "startCoins": 300,
+    "startCoins": 150,
     "pickup": 1,
     "firstClear": 60,
     "firstPerStage": 10,
@@ -30,7 +69,12 @@
     "gachaOne": 100,
     "gachaTen": 900,
     "pity": 30,
-    "rates": [60, 28, 10, 2],
+    "rates": [
+      60,
+      28,
+      10,
+      2
+    ],
     "dailyBase": 50,
     "dailyStep": 10,
     "dailyMax": 100
@@ -39,50 +83,500 @@
     "maxLevel": 20,
     "costBase": 40,
     "costStep": 20,
-    "perLevel": { "spd": 0.01, "acc": 0.02, "grip": 0.01, "hp": 0.04, "nCap": 0.03 },
-    "starMult": [1, 1.05, 1.1, 1.16, 1.22],
-    "shardsToStar": [2, 3, 5, 8],
+    "perLevel": {
+      "spd": 0.01,
+      "acc": 0.02,
+      "grip": 0.01,
+      "hp": 0.04,
+      "nCap": 0.03
+    },
+    "starMult": [
+      1,
+      1.05,
+      1.1,
+      1.16,
+      1.22
+    ],
+    "shardsToStar": [
+      2,
+      3,
+      5,
+      8
+    ],
     "shardsPerDup": 1
   },
   "bodies": {
-    "sports": { "nm": "스포츠카" },
-    "truck": { "nm": "트럭" },
-    "buggy": { "nm": "버기" }
+    "sports": {
+      "nm": "스포츠카"
+    },
+    "truck": {
+      "nm": "트럭"
+    },
+    "buggy": {
+      "nm": "버기"
+    }
   },
   "cars": [
-    { "id": "c01", "nm": "빨간 번개", "rar": 0, "body": "sports", "c": "#ff4b3e", "a": "#ffffff", "st": { "spd": 136, "acc": 13, "grip": 1, "hp": 100, "nCap": 100 }, "drift": 1, "skill": { "type": "boost", "cd": 18, "dur": 5, "pow": 0.25, "heal": 0 } },
-    { "id": "c02", "nm": "파란 파도", "rar": 0, "body": "sports", "c": "#2f7bff", "a": "#ffd23f", "st": { "spd": 132, "acc": 14, "grip": 1.05, "hp": 100, "nCap": 100 }, "drift": 1.05, "skill": { "type": "shield", "cd": 15, "dur": 8, "pow": 1, "heal": 0 } },
-    { "id": "c03", "nm": "민트 버기", "rar": 0, "body": "buggy", "c": "#3ddc97", "a": "#1b1f3b", "st": { "spd": 128, "acc": 13, "grip": 1.12, "hp": 100, "nCap": 110 }, "drift": 1.3, "skill": { "type": "magnet", "cd": 20, "dur": 6, "pow": 5, "heal": 12 } },
-    { "id": "c04", "nm": "짐꾼 트럭", "rar": 0, "body": "truck", "c": "#ff8a3d", "a": "#ffffff", "st": { "spd": 124, "acc": 12, "grip": 0.95, "hp": 130, "nCap": 90 }, "drift": 0.75, "skill": { "type": "shield", "cd": 14, "dur": 8, "pow": 1, "heal": 0 } },
-    { "id": "r01", "nm": "택시 노랑", "rar": 1, "body": "sports", "c": "#ffd23f", "a": "#1b1f3b", "st": { "spd": 140, "acc": 14, "grip": 1.05, "hp": 105, "nCap": 110 }, "drift": 1.05, "skill": { "type": "boost", "cd": 16, "dur": 5, "pow": 0.3, "heal": 0 } },
-    { "id": "r02", "nm": "보라 유령", "rar": 1, "body": "sports", "c": "#7b5cff", "a": "#ffffff", "st": { "spd": 138, "acc": 15, "grip": 1.08, "hp": 100, "nCap": 120 }, "drift": 1.15, "skill": { "type": "magnet", "cd": 18, "dur": 7, "pow": 6, "heal": 15 } },
-    { "id": "r03", "nm": "강철 트럭", "rar": 1, "body": "truck", "c": "#a8b2c6", "a": "#2f7bff", "st": { "spd": 130, "acc": 13, "grip": 1, "hp": 145, "nCap": 100 }, "drift": 0.8, "skill": { "type": "shield", "cd": 12, "dur": 10, "pow": 1, "heal": 0 } },
-    { "id": "r04", "nm": "선인장 버기", "rar": 1, "body": "buggy", "c": "#3a9b5c", "a": "#ffd23f", "st": { "spd": 134, "acc": 14, "grip": 1.15, "hp": 110, "nCap": 110 }, "drift": 1.3, "skill": { "type": "boost", "cd": 16, "dur": 5, "pow": 0.3, "heal": 0 } },
-    { "id": "h01", "nm": "황금 버기", "rar": 2, "body": "buggy", "c": "#f5c542", "a": "#7b5cff", "st": { "spd": 144, "acc": 16, "grip": 1.18, "hp": 115, "nCap": 130 }, "drift": 1.35, "skill": { "type": "magnet", "cd": 16, "dur": 8, "pow": 8, "heal": 25 } },
-    { "id": "h02", "nm": "얼음 트럭", "rar": 2, "body": "truck", "c": "#bfe6ff", "a": "#2f7bff", "st": { "spd": 138, "acc": 14, "grip": 1.05, "hp": 165, "nCap": 120 }, "drift": 0.85, "skill": { "type": "shield", "cd": 10, "dur": 12, "pow": 1, "heal": 0 } },
-    { "id": "h03", "nm": "불꽃 스포츠", "rar": 2, "body": "sports", "c": "#ff3b3b", "a": "#ffd23f", "st": { "spd": 150, "acc": 16, "grip": 1.1, "hp": 110, "nCap": 130 }, "drift": 1.1, "skill": { "type": "boost", "cd": 14, "dur": 6, "pow": 0.35, "heal": 0 } },
-    { "id": "l01", "nm": "은하 제트", "rar": 3, "body": "sports", "c": "#1b1f3b", "a": "#3ddc97", "st": { "spd": 158, "acc": 18, "grip": 1.2, "hp": 130, "nCap": 150 }, "drift": 1.2, "skill": { "type": "boost", "cd": 12, "dur": 6, "pow": 0.45, "heal": 0 } }
+    {
+      "id": "c01",
+      "nm": "빨간 번개",
+      "rar": 0,
+      "body": "sports",
+      "c": "#ff4b3e",
+      "a": "#ffffff",
+      "st": {
+        "spd": 136,
+        "acc": 13,
+        "grip": 1,
+        "hp": 100,
+        "nCap": 100
+      },
+      "drift": 1,
+      "skill": {
+        "type": "boost",
+        "cd": 18,
+        "dur": 5,
+        "pow": 0.25,
+        "heal": 0
+      }
+    },
+    {
+      "id": "c02",
+      "nm": "파란 파도",
+      "rar": 0,
+      "body": "sports",
+      "c": "#2f7bff",
+      "a": "#ffd23f",
+      "st": {
+        "spd": 132,
+        "acc": 14,
+        "grip": 1.05,
+        "hp": 100,
+        "nCap": 100
+      },
+      "drift": 1.05,
+      "skill": {
+        "type": "shield",
+        "cd": 15,
+        "dur": 8,
+        "pow": 1,
+        "heal": 0
+      }
+    },
+    {
+      "id": "c03",
+      "nm": "민트 버기",
+      "rar": 0,
+      "body": "buggy",
+      "c": "#3ddc97",
+      "a": "#1b1f3b",
+      "st": {
+        "spd": 128,
+        "acc": 13,
+        "grip": 1.12,
+        "hp": 100,
+        "nCap": 110
+      },
+      "drift": 1.3,
+      "skill": {
+        "type": "magnet",
+        "cd": 20,
+        "dur": 6,
+        "pow": 5,
+        "heal": 12
+      }
+    },
+    {
+      "id": "c04",
+      "nm": "짐꾼 트럭",
+      "rar": 0,
+      "body": "truck",
+      "c": "#ff8a3d",
+      "a": "#ffffff",
+      "st": {
+        "spd": 124,
+        "acc": 12,
+        "grip": 0.95,
+        "hp": 130,
+        "nCap": 90
+      },
+      "drift": 0.75,
+      "skill": {
+        "type": "shield",
+        "cd": 14,
+        "dur": 8,
+        "pow": 1,
+        "heal": 0
+      }
+    },
+    {
+      "id": "r01",
+      "nm": "택시 노랑",
+      "rar": 1,
+      "body": "sports",
+      "c": "#ffd23f",
+      "a": "#1b1f3b",
+      "st": {
+        "spd": 140,
+        "acc": 14,
+        "grip": 1.05,
+        "hp": 105,
+        "nCap": 110
+      },
+      "drift": 1.05,
+      "skill": {
+        "type": "boost",
+        "cd": 16,
+        "dur": 5,
+        "pow": 0.3,
+        "heal": 0
+      }
+    },
+    {
+      "id": "r02",
+      "nm": "보라 유령",
+      "rar": 1,
+      "body": "sports",
+      "c": "#7b5cff",
+      "a": "#ffffff",
+      "st": {
+        "spd": 138,
+        "acc": 15,
+        "grip": 1.08,
+        "hp": 100,
+        "nCap": 120
+      },
+      "drift": 1.15,
+      "skill": {
+        "type": "magnet",
+        "cd": 18,
+        "dur": 7,
+        "pow": 6,
+        "heal": 15
+      }
+    },
+    {
+      "id": "r03",
+      "nm": "강철 트럭",
+      "rar": 1,
+      "body": "truck",
+      "c": "#a8b2c6",
+      "a": "#2f7bff",
+      "st": {
+        "spd": 130,
+        "acc": 13,
+        "grip": 1,
+        "hp": 145,
+        "nCap": 100
+      },
+      "drift": 0.8,
+      "skill": {
+        "type": "shield",
+        "cd": 12,
+        "dur": 10,
+        "pow": 1,
+        "heal": 0
+      }
+    },
+    {
+      "id": "r04",
+      "nm": "선인장 버기",
+      "rar": 1,
+      "body": "buggy",
+      "c": "#3a9b5c",
+      "a": "#ffd23f",
+      "st": {
+        "spd": 134,
+        "acc": 14,
+        "grip": 1.15,
+        "hp": 110,
+        "nCap": 110
+      },
+      "drift": 1.3,
+      "skill": {
+        "type": "boost",
+        "cd": 16,
+        "dur": 5,
+        "pow": 0.3,
+        "heal": 0
+      }
+    },
+    {
+      "id": "h01",
+      "nm": "황금 버기",
+      "rar": 2,
+      "body": "buggy",
+      "c": "#f5c542",
+      "a": "#7b5cff",
+      "st": {
+        "spd": 144,
+        "acc": 16,
+        "grip": 1.18,
+        "hp": 115,
+        "nCap": 130
+      },
+      "drift": 1.35,
+      "skill": {
+        "type": "magnet",
+        "cd": 16,
+        "dur": 8,
+        "pow": 8,
+        "heal": 25
+      }
+    },
+    {
+      "id": "h02",
+      "nm": "얼음 트럭",
+      "rar": 2,
+      "body": "truck",
+      "c": "#bfe6ff",
+      "a": "#2f7bff",
+      "st": {
+        "spd": 138,
+        "acc": 14,
+        "grip": 1.05,
+        "hp": 165,
+        "nCap": 120
+      },
+      "drift": 0.85,
+      "skill": {
+        "type": "shield",
+        "cd": 10,
+        "dur": 12,
+        "pow": 1,
+        "heal": 0
+      }
+    },
+    {
+      "id": "h03",
+      "nm": "불꽃 스포츠",
+      "rar": 2,
+      "body": "sports",
+      "c": "#ff3b3b",
+      "a": "#ffd23f",
+      "st": {
+        "spd": 150,
+        "acc": 16,
+        "grip": 1.1,
+        "hp": 110,
+        "nCap": 130
+      },
+      "drift": 1.1,
+      "skill": {
+        "type": "boost",
+        "cd": 14,
+        "dur": 6,
+        "pow": 0.35,
+        "heal": 0
+      }
+    },
+    {
+      "id": "l01",
+      "nm": "은하 제트",
+      "rar": 3,
+      "body": "sports",
+      "c": "#1b1f3b",
+      "a": "#3ddc97",
+      "st": {
+        "spd": 158,
+        "acc": 18,
+        "grip": 1.2,
+        "hp": 130,
+        "nCap": 150
+      },
+      "drift": 1.2,
+      "skill": {
+        "type": "boost",
+        "cd": 12,
+        "dur": 6,
+        "pow": 0.45,
+        "heal": 0
+      }
+    }
   ],
   "regions": [
     {
-      "name": "도심", "sky": "#8fd3ff", "ground": "#86b36a", "road": "#4a4f66", "scenery": "city", "hazard": "oil", "terrain": { "sand": 0, "grip": 1 },
-      "boss": { "name": "버스 대장", "trick": "cone", "body": "truck", "c": "#ffb300", "a": "#1b1f3b", "desc": "뒤로 고깔을 떨어뜨려요." },
-      "music": { "normal": "", "boss": "" },
-      "map": { "mode": "random", "seed": 7919, "stages": [] }
+      "name": "도심",
+      "sky": "#73ecff",
+      "ground": "#86b36a",
+      "road": "#4a4f66",
+      "scenery": "city",
+      "hazard": "oil",
+      "terrain": {
+        "sand": 0,
+        "grip": 0.9
+      },
+      "boss": {
+        "name": "버스기사 장선제",
+        "trick": "cone",
+        "body": "truck",
+        "c": "#ffb300",
+        "a": "#1b1f3b",
+        "desc": "뒤로 고깔을 떨어뜨린다"
+      },
+      "music": {
+        "normal": "",
+        "boss": ""
+      },
+      "map": {
+        "mode": "custom",
+        "seed": 7919,
+        "stages": [
+          {
+            "type": "race",
+            "len": 1100,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 1,
+              "car": 1,
+              "oil": 1,
+              "ice": 0
+            },
+            "sky": "#73ecff",
+            "ground": "#86b36a"
+          },
+          {
+            "type": "obs",
+            "len": 1300,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 1,
+              "car": 1,
+              "oil": 1,
+              "ice": 0
+            },
+            "sky": "#73ecff",
+            "ground": "#86b36a"
+          },
+          {
+            "type": "race",
+            "len": 1100,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 1,
+              "car": 1,
+              "oil": 1,
+              "ice": 0
+            },
+            "sky": "#73ecff",
+            "ground": "#86b36a"
+          },
+          {
+            "type": "obs",
+            "len": 1300,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 1,
+              "car": 1,
+              "oil": 1,
+              "ice": 0
+            },
+            "sky": "#73ecff",
+            "ground": "#86b36a"
+          },
+          {
+            "type": "boss",
+            "len": 1300,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 1,
+              "car": 1,
+              "oil": 1,
+              "ice": 0
+            },
+            "sky": "#73ecff",
+            "ground": "#86b36a"
+          }
+        ]
+      }
     },
     {
-      "name": "사막 협곡", "sky": "#ffcf96", "ground": "#e3a35c", "road": "#6e5a48", "scenery": "desert", "hazard": "rock", "terrain": { "sand": 0.3, "grip": 1 },
-      "boss": { "name": "모래 덤프", "trick": "barrel", "body": "truck", "c": "#b5541c", "a": "#ffd23f", "desc": "드럼통을 굴려 보내요." },
-      "music": { "normal": "", "boss": "" },
-      "map": { "mode": "random", "seed": 15838, "stages": [] }
+      "name": "사막 협곡",
+      "sky": "#ffcf96",
+      "ground": "#e3a35c",
+      "road": "#6e5a48",
+      "scenery": "desert",
+      "hazard": "rock",
+      "terrain": {
+        "sand": 0.3,
+        "grip": 1
+      },
+      "boss": {
+        "name": "모래 덤프",
+        "trick": "barrel",
+        "body": "truck",
+        "c": "#b5541c",
+        "a": "#ffd23f",
+        "desc": "드럼통을 굴려 보낸다"
+      },
+      "music": {
+        "normal": "",
+        "boss": ""
+      },
+      "map": {
+        "mode": "random",
+        "seed": 15838,
+        "stages": []
+      }
     },
     {
-      "name": "설원", "sky": "#d6ecff", "ground": "#f3f7ff", "road": "#5a6580", "scenery": "snow", "hazard": "ice", "terrain": { "sand": 0, "grip": 0.7 },
-      "boss": { "name": "서리 여왕", "trick": "ice", "body": "sports", "c": "#9ad8ff", "a": "#7b5cff", "desc": "미끄러운 빙판을 깔아요." },
-      "music": { "normal": "", "boss": "" },
-      "map": { "mode": "random", "seed": 23757, "stages": [] }
+      "name": "설원",
+      "sky": "#d6ecff",
+      "ground": "#f3f7ff",
+      "road": "#5a6580",
+      "scenery": "snow",
+      "hazard": "ice",
+      "terrain": {
+        "sand": 0,
+        "grip": 0.7
+      },
+      "boss": {
+        "name": "엘사 김순화",
+        "trick": "ice",
+        "body": "sports",
+        "c": "#9ad8ff",
+        "a": "#7b5cff",
+        "desc": "미끄러운 빙판을 깐다"
+      },
+      "music": {
+        "normal": "",
+        "boss": ""
+      },
+      "map": {
+        "mode": "random",
+        "seed": 23757,
+        "stages": []
+      }
     }
   ],
-  "damage": { "cone": 8, "barrel": 14, "pothole": 10, "rock": 22, "car": 22, "ice": 0, "oil": 0 },
-  "music": { "tracks": [], "title": "", "garage": "", "result": "" }
+  "damage": {
+    "cone": 8,
+    "barrel": 14,
+    "pothole": 10,
+    "rock": 22,
+    "car": 22,
+    "ice": 0,
+    "oil": 0
+  },
+  "music": {
+    "tracks": [],
+    "title": "",
+    "garage": "",
+    "result": ""
+  }
 }
