@@ -155,6 +155,8 @@ const DKEY = 'car-editor-draft', MKEY = 'car-editor-meta', TKEY = 'car-editor-to
 const SKILLS = [['shield', '🫧 방어막 (다음 충돌 1번 막기)'], ['boost', '🚀 슈퍼부스트 (속도 증가)'], ['magnet', '🧲 자석+수리 (코인 끌어오기, HP 회복)']]; // types index.html knows
 const POW = { shield: 1, boost: 0.25, magnet: 5 }; // default strength when the skill type changes
 const RAR = ['일반', '희귀', '영웅', '전설'];
+// 3D models in models/ (Kenney Car Kit); the game knows the same list, anything else shows the box car
+const MODELS = [['', '상자 차 (예전 모양)'], ['sedan', '세단'], ['sedan-sports', '스포츠 세단'], ['hatchback-sports', '해치백'], ['suv', 'SUV'], ['suv-luxury', '고급 SUV'], ['taxi', '택시'], ['police', '경찰차'], ['ambulance', '구급차'], ['delivery', '배달 트럭'], ['van', '승합차'], ['truck', '픽업 트럭'], ['firetruck', '소방차'], ['race', '레이싱카'], ['race-future', '미래 레이싱카'], ['kart-oobi', '카트 (보라)'], ['kart-ooli', '카트 (노랑)'], ['kart-oozi', '카트 (살구)']];
 const STATS = [['spd', '최고 속도 (km/h)', 60, 300, 1], ['acc', '가속', 3, 40, 0.5], ['grip', '핸들링 (100 = 보통)', 30, 300, 1, 100], ['hp', '내구도 (HP)', 10, 1000, 5], ['nCap', '니트로 용량', 10, 1000, 5]];
 const SCENERY = [['city', '도심 (건물·나무)'], ['desert', '사막 (바위산·선인장)'], ['snow', '설원 (침엽수·눈더미)']];
 const HAZARD = [['oil', '기름 웅덩이 (미끄러짐)'], ['ice', '빙판 (미끄러짐)'], ['rock', '떨어지는 바위']];
@@ -366,7 +368,7 @@ const skillName = t => (SKILLS.find(s => s[0] === t) || ['', '?'])[1].split(' ('
 /* ---------- templates for new things ---------- */
 const TPL = {
   region: () => ({ name: '새 지역', sky: '#c7e6ff', ground: '#7fbf6a', road: '#4a4f66', scenery: 'city', hazard: 'oil', terrain: { sand: 0, grip: 1 }, boss: { name: '새 보스', trick: 'cone', body: 'sports', c: '#ff5a4e', a: '#ffffff', desc: '뒤로 고깔을 떨어뜨려요.' }, music: { normal: '', boss: '' }, map: { mode: 'random', seed: Math.floor(Math.random() * 1e6), stages: [] } }),
-  car: () => ({ id: uid('car'), nm: '새 차', rar: 0, body: 'sports', c: '#ff7ab6', a: '#ffffff', st: { spd: 130, acc: 13, grip: 1, hp: 100, nCap: 100 }, drift: 1, skill: { type: 'boost', cd: 18, dur: 5, pow: 0.25, heal: 0 } }),
+  car: () => ({ id: uid('car'), nm: '새 차', rar: 0, body: 'sports', c: '#ff7ab6', a: '#ffffff', model: 'sedan', st: { spd: 130, acc: 13, grip: 1, hp: 100, nCap: 100 }, drift: 1, skill: { type: 'boost', cd: 18, dur: 5, pow: 0.25, heal: 0 } }),
   stage: (b) => stageOf(D.regions[+b.dataset.r], 'race'),
 };
 function stageOf(R, type) {
@@ -473,7 +475,7 @@ const VIEWS = {
     </section>`; },
 };
 const EDITS = {
-  car: p => { const c = get(p), t = c.skill.type, q = p + '.skill'; return [c.nm || '차', `<div class="grid">${fText('차 이름', p + '.nm')}${fSel('희귀도', p + '.rar', RAR.map((n, i) => [i, n]), '뽑기 확률은 뽑기·보상 탭에서', true)}${fSel('차체 모양', p + '.body', Object.entries(D.bodies).map(([k, b]) => [k, b.nm]))}${fColor('차 색', p + '.c')}${fColor('포인트 색', p + '.a')}</div>
+  car: p => { const c = get(p), t = c.skill.type, q = p + '.skill'; return [c.nm || '차', `<div class="grid">${fText('차 이름', p + '.nm')}${fSel('희귀도', p + '.rar', RAR.map((n, i) => [i, n]), '뽑기 확률은 뽑기·보상 탭에서', true)}${fSel('차체 모양', p + '.body', Object.entries(D.bodies).map(([k, b]) => [k, b.nm]))}${fSel('3D 모델', p + '.model', MODELS, '차 색은 모델의 칠한 부분에 입혀져요')}${fColor('차 색', p + '.c')}${fColor('포인트 색', p + '.a')}</div>
     <h4>기본 능력치 (레벨 1, ★1)</h4><div class="grid">${STATS.map(([k, n, min, max, step, sc]) => fNum(n, `${p}.st.${k}`, min, max, step, '', sc || 1)).join('')}${fNum('드리프트 (100 = 보통)', p + '.drift', 30, 300, 5, '높을수록 드리프트 단계가 빨리 차고 더 잘 돌아요', 100)}</div>
     <h4>고유 스킬</h4><div class="grid">${fSel('스킬 종류', q + '.type', SKILLS, '', true)}${fNum('다시 쓰기까지 (초)', q + '.cd', 1, 120)}${fNum(t === 'shield' ? '방어막 유지 시간 (초)' : '지속 시간 (초)', q + '.dur', 1, 60)}
       ${t === 'boost' ? fNum('속도 증가 (%)', q + '.pow', 0, 200, 5, '', 100) : t === 'magnet' ? fNum('코인 끌어오는 거리', q + '.pow', 0, 30) + fNum('HP 회복', q + '.heal', 0, 200) : ''}</div>

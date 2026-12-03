@@ -151,6 +151,7 @@ def flows(pw):
     page.on("pageerror", lambda e: errors.append(str(e)))
     ctx.on("request", lambda r: leaks.append(r.url) if r.headers.get("authorization") and urlparse(r.url).hostname != "api.github.com" else None)
     base_text = open(os.path.join(ROOT, "data", "game.json"), encoding="utf-8").read()
+    first_name = json.loads(base_text)["cars"][0]["nm"]  # names come from game.json (the editor may have renamed cars)
     gh = FakeGitHub(base_text); gh.old = base_text
     ctx.route("https://api.github.com/**", gh.handle)
     open_editor(page)
@@ -182,7 +183,7 @@ def flows(pw):
 
     # undo / redo
     while page.is_enabled("#undo"): page.click("#undo")
-    check(draft(page)["cars"][0]["nm"] == "빨간 번개" and len(draft(page)["cars"]) == 12 and page.inner_text("#chg") == "변경 없음", "실행 취소로 처음 상태로 돌아감")
+    check(draft(page)["cars"][0]["nm"] == first_name and len(draft(page)["cars"]) == 12 and page.inner_text("#chg") == "변경 없음", "실행 취소로 처음 상태로 돌아감")
     while page.is_enabled("#redo"): page.click("#redo")
     check(draft(page)["cars"][0]["nm"] == "번개 카" and draft(page)["cars"][12]["nm"] == "테스트 카", "다시 실행으로 되살아남")
 
@@ -297,7 +298,7 @@ def flows(pw):
     page.click('[data-a=tab][data-p="car"]'); page.click('.gcard[data-p="cars.2"]')
     page.fill('input[data-p="cars.2.nm"]', "끈끈 버기"); page.click("[data-a=close]")
     page.click('[data-a=tab][data-p="publish"]')
-    gh.text = gh.text.replace("민트 버기", "다른 기기 수정"); gh.calls.clear()
+    gh.text = gh.text.replace(json.loads(base_text)["cars"][2]["nm"], "다른 기기 수정"); gh.calls.clear()
     page.click("[data-a=publish]"); page.click("#aok")
     page.wait_for_selector("#attl:has-text('다른 곳에서 먼저 바뀌었어요')", timeout=15000)
     page.screenshot(path=os.path.join(d, "11_conflict.png"))
@@ -313,7 +314,7 @@ def flows(pw):
     page.click("#aok"); page.wait_for_selector("#attl:has-text('게시했어요')", timeout=15000)
     check(gh.text == base_text and gh.calls[-1][0] == "PATCH", "되돌리기가 새 커밋으로 올라감")
     page.click("#ano")
-    check(draft(page)["cars"][0]["nm"] == "빨간 번개", "되돌린 뒤 편집기도 그 버전으로")
+    check(draft(page)["cars"][0]["nm"] == first_name, "되돌린 뒤 편집기도 그 버전으로")
     page.screenshot(path=os.path.join(d, "13_after_restore.png"), full_page=True)
 
     check(not leaks, "토큰이 api.github.com 밖으로 나가지 않음" + ("" if not leaks else f" {leaks[:2]}"))

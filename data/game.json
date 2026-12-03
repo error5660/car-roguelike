@@ -126,6 +126,7 @@
       "body": "sports",
       "c": "#ff4b3e",
       "a": "#ffffff",
+      "model": "sedan",
       "st": {
         "spd": 136,
         "acc": 13,
@@ -149,6 +150,7 @@
       "body": "sports",
       "c": "#0000ff",
       "a": "#ffd500",
+      "model": "hatchback-sports",
       "st": {
         "spd": 136,
         "acc": 13,
@@ -172,6 +174,7 @@
       "body": "buggy",
       "c": "#3ddc97",
       "a": "#1b1f3b",
+      "model": "suv",
       "st": {
         "spd": 128,
         "acc": 13,
@@ -195,6 +198,7 @@
       "body": "truck",
       "c": "#ff8a3d",
       "a": "#ffffff",
+      "model": "truck",
       "st": {
         "spd": 124,
         "acc": 12,
@@ -218,6 +222,7 @@
       "body": "sports",
       "c": "#ffd23f",
       "a": "#1b1f3b",
+      "model": "taxi",
       "st": {
         "spd": 140,
         "acc": 14,
@@ -241,6 +246,7 @@
       "body": "sports",
       "c": "#7b5cff",
       "a": "#ffffff",
+      "model": "sedan-sports",
       "st": {
         "spd": 138,
         "acc": 15,
@@ -264,6 +270,7 @@
       "body": "truck",
       "c": "#a8b2c6",
       "a": "#2f7bff",
+      "model": "delivery",
       "st": {
         "spd": 130,
         "acc": 13,
@@ -287,6 +294,7 @@
       "body": "buggy",
       "c": "#3a9b5c",
       "a": "#ffd23f",
+      "model": "kart-ooli",
       "st": {
         "spd": 134,
         "acc": 14,
@@ -310,6 +318,7 @@
       "body": "buggy",
       "c": "#f5c542",
       "a": "#7b5cff",
+      "model": "kart-oobi",
       "st": {
         "spd": 144,
         "acc": 16,
@@ -333,6 +342,7 @@
       "body": "truck",
       "c": "#bfe6ff",
       "a": "#2f7bff",
+      "model": "firetruck",
       "st": {
         "spd": 138,
         "acc": 14,
@@ -356,6 +366,7 @@
       "body": "sports",
       "c": "#ff3b3b",
       "a": "#ffd23f",
+      "model": "race",
       "st": {
         "spd": 150,
         "acc": 16,
@@ -379,6 +390,7 @@
       "body": "sports",
       "c": "#1b1f3b",
       "a": "#3ddc97",
+      "model": "race-future",
       "st": {
         "spd": 158,
         "acc": 18,
