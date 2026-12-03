@@ -1,20 +1,94 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#0f3d2e"/></linearGradient>
-    <linearGradient id="berry" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b6b"/><stop offset="1" stop-color="#d81e3a"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#425cff"/>
+      <stop offset=".55" stop-color="#17235b"/>
+      <stop offset="1" stop-color="#090e25"/>
+    </linearGradient>
+    <linearGradient id="car" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d6a2ff"/>
+      <stop offset=".4" stop-color="#9147ed"/>
+      <stop offset="1" stop-color="#5420a8"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#697ca9"/>
+      <stop offset="1" stop-color="#222d50"/>
+    </linearGradient>
+    <linearGradient id="window" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d6f6ff"/>
+      <stop offset="1" stop-color="#4e8fc9"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
   </defs>
-  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
-  <!-- speed lines -->
-  <g stroke="#ffd23f" stroke-width="3.2" stroke-linecap="round"><path d="M3 27h7"/><path d="M1 35h9"/><path d="M4 43h6"/></g>
-  <!-- strawberry body lying on its side = car body (tip to the back) -->
-  <path d="M10 36c4-12 16-19 30-19 11 0 19 6 19 15 0 8-6 12-14 12H21c-6 0-10-3-11-8z" fill="url(#berry)" stroke="#1b1f3b" stroke-width="2.5" stroke-linejoin="round"/>
-  <!-- window -->
-  <path d="M33 22c6-1 12 1 15 6H31z" fill="#bfe9ff" stroke="#1b1f3b" stroke-width="2" stroke-linejoin="round"/>
-  <!-- seeds -->
-  <g fill="#ffe27a"><ellipse cx="20" cy="35" rx="1.4" ry="2"/><ellipse cx="27" cy="31" rx="1.4" ry="2"/><ellipse cx="28" cy="39" rx="1.4" ry="2"/><ellipse cx="36" cy="35" rx="1.4" ry="2"/><ellipse cx="44" cy="38" rx="1.4" ry="2"/><ellipse cx="52" cy="35" rx="1.4" ry="2"/></g>
-  <!-- leaf crown at the front -->
-  <path d="M55 22c3-4 7-4 8-2-2 0-3 2-4 4 3-1 5 0 5 2-3-1-6 0-8 3z" fill="#3ddc97" stroke="#1b1f3b" stroke-width="2" stroke-linejoin="round"/>
-  <!-- wheels -->
-  <g stroke="#1b1f3b" stroke-width="2"><circle cx="22" cy="46" r="7" fill="#23263a"/><circle cx="46" cy="46" r="7" fill="#23263a"/></g>
-  <g fill="#e6e9f2"><circle cx="22" cy="46" r="2.6"/><circle cx="46" cy="46" r="2.6"/></g>
+
+  <!-- Background -->
+  <rect width="128" height="128" rx="27" fill="url(#bg)"/>
+  <circle cx="94" cy="25" r="28" fill="#7a9aff" opacity=".15"/>
+
+  <!-- City skyline -->
+  <path d="M0 62L28 53 47 60 64 44 82 57 107 48 128 58V85H0Z"
+        fill="#849cff" opacity=".22"/>
+  <g fill="#a8c8ff" opacity=".28">
+    <path d="M9 49V29h10v20zm13 0V36h9v13zm70 0V27h10v22zm13 0V17h9v32zm-32 0V34h8v15z"/>
+  </g>
+
+  <!-- Racing road -->
+  <path d="M0 128L36 57H92L128 128Z" fill="url(#road)"/>
+  <path d="M36 57L0 128" stroke="#ff667b" stroke-width="3"/>
+  <path d="M92 57L128 128" stroke="#ff667b" stroke-width="3"/>
+  <path d="M63 67L60 81H67L65 95H73L69 111"
+        fill="none" stroke="#ffe45e" stroke-width="3.5"
+        stroke-linecap="round"/>
+  <path d="M48 73L42 89M84 73L90 89"
+        stroke="#f2f6ff" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Speed lines -->
+  <g stroke="#ffd84b" stroke-width="3.5" stroke-linecap="round">
+    <path d="M10 77H25"/>
+    <path d="M5 88H22"/>
+    <path d="M13 99H27"/>
+  </g>
+
+  <!-- Car shadow -->
+  <ellipse cx="64" cy="111" rx="34" ry="8"
+           fill="#080c20" opacity=".65" filter="url(#shadow)"/>
+
+  <!-- Car body -->
+  <path d="M35 90L40 76Q43 70 53 68H76Q85 70 89 78L95 91L91 104Q89 109 81 110H45Q37 108 34 102Z"
+        fill="#18152d" stroke="#101326" stroke-width="3"/>
+
+  <!-- Car upper body -->
+  <path d="M38 89L44 76Q47 72 55 72H75Q82 73 86 80L90 91Z"
+        fill="url(#car)" stroke="#30204e" stroke-width="2"/>
+
+  <!-- Rear window -->
+  <path d="M49 77Q52 74 58 74H73Q79 75 82 81L85 88H44Z"
+        fill="url(#window)" stroke="#30204e" stroke-width="2"/>
+  <path d="M54 76L51 87M75 76L79 87"
+        stroke="#ffffff" stroke-width="1.5" opacity=".65"/>
+
+  <!-- Rear lights -->
+  <path d="M38 91L49 91L47 101H36Z" fill="#ff5b77"/>
+  <path d="M80 91H91L93 101H81Z" fill="#ff5b77"/>
+
+  <!-- Rear bumper -->
+  <path d="M48 99H80L77 105H51Z" fill="#c48bff"/>
+  <path d="M43 105H84" stroke="#f5d8ff"
+        stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Wheels -->
+  <path d="M42 108L37 115H48L52 109M86 108L91 115H80L76 109"
+        fill="#11152b" stroke="#11152b" stroke-width="2"/>
+
+  <!-- Nitro exhaust -->
+  <path d="M57 112L54 121H74L70 112Z" fill="#46cfff"/>
+  <path d="M54 117L57 124M70 117L67 124"
+        stroke="#ffe45e" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Boost sparkle -->
+  <path d="M99 22L104 13L109 22L119 27L109 32L104 42L99 32L89 27Z"
+        fill="#ffe45e"/>
 </svg>
