@@ -423,6 +423,30 @@
         "pow": 0.45,
         "heal": 0
       }
+    },
+    {
+      "id": "carmx7fj56aj5n",
+      "nm": "해양경찰 경찰차",
+      "rar": 3,
+      "body": "sports",
+      "c": "#ff7ab6",
+      "a": "#ffffff",
+      "model": "police",
+      "st": {
+        "spd": 160,
+        "acc": 20.5,
+        "grip": 0.3,
+        "hp": 105,
+        "nCap": 800
+      },
+      "drift": 1,
+      "skill": {
+        "type": "boost",
+        "cd": 20,
+        "dur": 5,
+        "pow": 0.4,
+        "heal": 0
+      }
     }
   ],
   "regions": [
@@ -477,7 +501,7 @@
               "cone": 1,
               "barrel": 1,
               "pothole": 1,
-              "rock": 1,
+              "rock": 0,
               "car": 1,
               "oil": 1,
               "ice": 0
@@ -732,7 +756,7 @@
               "rock": 1,
               "car": 1,
               "oil": 0,
-              "ice": 1
+              "ice": 0
             },
             "sky": "#d6ecff",
             "ground": "#f3f7ff"
