@@ -46,6 +46,7 @@ button{cursor:pointer}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
 .card h3{margin:0 0 4px;font-size:19px;letter-spacing:-.01em}
 .card h4{margin:18px 0 10px;font-size:15px;color:var(--mute)}
+.dtbl{border-collapse:collapse;font-size:14px;white-space:nowrap}.dtbl th,.dtbl td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:right}.dtbl th{color:var(--mute);font-weight:700}
 .lead{margin:0;color:var(--mute);font-weight:600}
 .muted{color:var(--mute)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
@@ -232,6 +233,8 @@ function fill(d) {
   for (const b in TECH_DEF) { const o = d.rules[b] = d.rules[b] && typeof d.rules[b] === 'object' ? d.rules[b] : {}; for (const f in TECH_DEF[b]) if (!Number.isFinite(o[f])) o[f] = TECH_DEF[b][f]; }
   (d.regions || []).forEach(R => { const t = R.terrain = R.terrain && typeof R.terrain === 'object' ? R.terrain : {}; if (!Number.isFinite(t.sand)) t.sand = 0; if (!Number.isFinite(t.grip)) t.grip = 1; });
   (d.cars || []).forEach(c => { if (!Number.isFinite(c.drift)) c.drift = 1; });
+  const df = d.rules.difficulty = d.rules.difficulty && typeof d.rules.difficulty === 'object' ? d.rules.difficulty : {};
+  for (const f in DIFF_DEF) if (!Number.isFinite(df[f])) df[f] = DIFF_DEF[f];
   if (!Number.isFinite(d.rules.finishShow)) d.rules.finishShow = 2.8;
   if (d.title && typeof d.title.name !== 'string') d.title.name = '딸키폭주';
   return d;
@@ -248,6 +251,23 @@ const TECH_F = [
   ['grade.S', 'S 등급: 기술 점수 몇 점 이상', 1, 100], ['grade.A', 'A 등급: 기술 점수 몇 점 이상', 1, 100],
   ['grade.coinS', 'S 등급 보너스 코인', 0, 500, 5], ['grade.coinA', 'A 등급 보너스 코인', 0, 500, 5], ['grade.coinB', 'B 등급 보너스 코인', 0, 500, 5],
 ];
+// difficulty curve (rules.difficulty), same defaults as the game; [field, label, min, max, step, scale, help]
+const DIFF_DEF = { base: 0.1, perRegion: 0.5, perStage: 0.1, max: 1.6, steer: 0.5, slide: 0.4, wander: 2.5, floor: 3, ease: 1.5, hit: 0.25, obs: 0.15, time: 0.06, boss: 0.35, bossSpd: 0.03, stars: 0.1 };
+const DIFF_F = [
+  ['base', '첫 구간(1-1) 난이도', 0, 3, 0.05, 1, '0이면 예전 그대로'], ['perRegion', '지역이 바뀔 때마다 오르는 난이도', 0, 3, 0.05], ['perStage', '구간 하나마다 오르는 난이도', 0, 1, 0.01], ['max', '난이도 최대치', 0, 5, 0.1, 1, '이 위로는 안 올라가요'],
+  ['steer', '빠를 때 핸들 예민함 (%)', 0, 200, 5, 100, '난이도 1마다 더 예민해지는 정도'], ['slide', '미끄러짐 (%)', 0, 200, 5, 100, '난이도 1마다 방향을 바로잡는 데 더 걸리는 정도. 드리프트 높은 차는 덜 미끄러워요'],
+  ['wander', '직진할 때 흔들림', 0, 10, 0.1, 1, '가만히 있어도 옆으로 밀리는 세기'], ['floor', '최소 접지', 0, 10, 0.5, 1, '지형·난이도가 겹쳐도 이보다 덜 미끄러워지지 않아요'],
+  ['ease', '핸들링 좋은 차 혜택', 0, 5, 0.1, 1, '핸들링이 100보다 높은 만큼 조작 난이도를 깎아줘요 (레벨업·돌파로 올라요)'],
+  ['hit', '장애물 피해 증가 (%)', 0, 200, 5, 100], ['obs', '장애물 촘촘함 (%)', 0, 200, 5, 100], ['time', '제한시간 줄이기 (%)', 0, 30, 1, 100, '난이도 1마다 줄어드는 시간'],
+  ['boss', '보스 공격 빈도 (%)', 0, 300, 5, 100], ['bossSpd', '보스 속도 (%)', 0, 20, 0.5, 100], ['stars', '별 기준 엄격함 (%)', 0, 50, 1, 100, '장애물·보스 ★★★/★★ 기준이 높아져요'],
+];
+const diffOf = (r, k) => { const f = { ...DIFF_DEF, ...(D.rules.difficulty || {}) }; return Math.min(f.max, f.base + r * f.perRegion + k * f.perStage); };
+function diffTable() {
+  const f = { ...DIFF_DEF, ...(D.rules.difficulty || {}) }, x = v => '×' + v.toFixed(2);
+  const rows = D.regions.flatMap((R, r) => (R.map.mode === 'custom' && R.map.stages.length ? R.map.stages : [0, 1, 2, 3, 4]).map((_, k) => { const d = diffOf(r, k);
+    return `<tr><td>${r + 1}-${k + 1}</td><td>${d.toFixed(2)}</td><td>${x((1 + f.steer * d) * (1 + f.slide * d))}</td><td>${x(1 + f.hit * d)}</td><td>${x(1 + f.obs * d)}</td><td>${x(1 - Math.min(0.5, f.time * d))}</td><td>${x(1 + f.boss * d)}</td></tr>`; }));
+  return `<table class="dtbl"><thead><tr><th>구간</th><th>난이도</th><th>조작 (핸들×미끄럼)</th><th>피해</th><th>장애물 수</th><th>제한시간</th><th>보스 공격</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+}
 const techInputs = grade => TECH_F.filter(f => f[0].startsWith('grade.') === grade).map(([p, l, min, max, step = 1, sc = 1, h = '']) => fNum(l, 'rules.' + p, min, max, step, h, sc)).join('');
 
 /* ---------- validation (must pass before publishing) ---------- */
@@ -337,6 +357,7 @@ function validate(d = D) {
   OBS.forEach(([k, n]) => num(d.damage[k], `${n} 피해량`, 0, 1000));
   // skill-driving numbers are optional (older files): check only what is there
   TECH_F.forEach(([p, l, min, max, , sc = 1]) => { const v = get(p, R); if (v !== undefined) num(v, l, min / sc, max / sc); });
+  if (R.difficulty) DIFF_F.forEach(([f, l, min, max, , sc = 1]) => { if (R.difficulty[f] !== undefined) num(R.difficulty[f], '난이도 곡선: ' + l, min / sc, max / sc); });
   if (R.drift && !(R.drift.t1 <= R.drift.t2 && R.drift.t2 <= R.drift.t3)) E.push('드리프트 단계 시간: 1단계 ≤ 2단계 ≤ 3단계여야 해요.');
   if (R.grade && R.grade.A > R.grade.S) E.push('등급 기준: A 점수가 S 점수보다 클 수 없어요.');
   d.regions.forEach((Rg, i) => { if (Rg.terrain) { num(Rg.terrain.sand, `지역 ${i + 1} 모래 감속`, 0, 0.9); num(Rg.terrain.grip, `지역 ${i + 1} 도로 접지`, 0.2, 2); } });
@@ -423,6 +444,9 @@ const VIEWS = {
     <section class="card"><h3>기본 규칙</h3>
       <div class="grid" style="margin-top:12px">${fNum('경주 구간 길이', 'rules.len.race', 300, 3000, 50)}${fNum('장애물 구간 길이', 'rules.len.obs', 300, 3000, 50)}${fNum('보스 구간 길이', 'rules.len.boss', 300, 3000, 50)}
         ${fNum('장애물 구간 여유 시간 (초)', 'rules.timeBase', -20, 60, 1, '길이로 정한 시간에 더해져요')}${fNum('결승선 통과 연출 (초)', 'rules.finishShow', 0, 6, 0.1, '결승선을 넘고 결과 화면까지. 0이면 바로 결과')}</div></section>
+    <section class="card"><h3>난이도 곡선</h3><p class="lead">뒤 구간일수록 어려워져요. 난이도 = 첫 구간 + 지역 번호 × 지역마다 + 구간 번호 × 구간마다 (최대치까지). 경주 상대 차(AI)는 바뀌지 않아요.</p>
+      <div class="grid" style="margin-top:12px">${DIFF_F.map(([f, l, min, max, step = 1, sc = 1, h = '']) => fNum(l, 'rules.difficulty.' + f, min, max, step, h, sc)).join('')}</div>
+      <h4>구간별 배율 미리 보기 (×1.00 = 예전 그대로, 핸들링 좋은 차는 조작 배율이 더 낮아요)</h4><div id="diffTbl" style="overflow-x:auto">${diffTable()}</div></section>
     <section class="card"><h3>운전 기술</h3><p class="lead">드리프트(브레이크+방향, 오래 할수록 파랑→주황→보라), 출발 부스트, 슬립스트림(앞차 바로 뒤), 아슬아슬하게 피하기, 점프대 착지.</p>
       <div class="grid" style="margin-top:12px">${techInputs(false)}</div></section>`; },
 
@@ -508,6 +532,7 @@ document.addEventListener('input', e => {
   if (/^cars\.\d+\.skill\.type$/.test(p)) put(p.replace(/type$/, 'pow'), POW[v]); // strength means something else per type
   for (const o of document.querySelectorAll(`[data-show="${CSS.escape(p)}"]`)) o.textContent = v;
   persist();
+  if (p.startsWith('rules.difficulty.') && $('#diffTbl')) $('#diffTbl').innerHTML = diffTable();
   if (el.hasAttribute('data-r')) render();
 });
 const ACT = {

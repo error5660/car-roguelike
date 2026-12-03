@@ -286,7 +286,12 @@ const TYPE_IC = { race: '🏁', obs: '🚧', boss: '👑' };
 const RAR = ['일반', '희귀', '영웅', '전설'];
 const SKILL = { shield: ['🫧', '방어막'], boost: ['🚀', '슈퍼부스트'], magnet: ['🧲', '자석+수리'] }; // the editor offers only these types
 const DRAFT = new URLSearchParams(location.search).has('draft'); // ?draft=1: play the editor's unpublished draft
-let D, CFG, REGIONS, CARS, ECO, GROW, STARS, MUSIC, ALL, TECH, FIN;
+let D, CFG, REGIONS, CARS, ECO, GROW, STARS, MUSIC, ALL, TECH, FIN, DIFF;
+// difficulty curve (rules.difficulty): level = base + region x perRegion + stage x perStage, capped at max; each effect is 1 + rate x level
+// race rivals are left alone on purpose (already hard); steer/slide/wander are eased by handling above 100 (ease) and by drift cars (slide)
+const DIFF_DEF = { base: 0.1, perRegion: 0.5, perStage: 0.1, max: 1.6, steer: 0.5, slide: 0.4, wander: 2.5, floor: 3, ease: 1.5, hit: 0.25, obs: 0.15, time: 0.06, boss: 0.35, bossSpd: 0.03, stars: 0.1 };
+const diffLv = (region, k) => clamp(DIFF.base + region * DIFF.perRegion + k * DIFF.perStage, 0, DIFF.max);
+const starCut = (key, st) => Math.max(STARS[key], Math.min(0.95, STARS[key] * (1 + DIFF.stars * st.d))); // obs/boss star ratios get stricter
 // skill-driving numbers (data/game.json rules.*); an older file without them plays with these
 const TECH_DEF = {
   drift: { minSpd: 15, t1: 0.7, t2: 1.4, t3: 2.2, b1: 0.5, b2: 0.9, b3: 1.4, pow: 1.25 },
@@ -307,6 +312,7 @@ function useData(d) {
   for (const k in OBS) if (Number.isFinite(d.damage && d.damage[k])) OBS[k].dmg = d.damage[k];
   FIN = clamp(num(CFG.finishShow, 2.8), 0, 8); // seconds of finish show (older files: 2.8)
   TECH = {}; for (const b in TECH_DEF) { TECH[b] = {}; for (const f in TECH_DEF[b]) TECH[b][f] = num(CFG[b] && CFG[b][f], TECH_DEF[b][f]); }
+  DIFF = {}; for (const f in DIFF_DEF) DIFF[f] = Math.max(0, num(CFG.difficulty && CFG.difficulty[f], DIFF_DEF[f]));
   for (const R of REGIONS) { const t = R.terrain || {}; R.terrain = { sand: clamp(num(t.sand, 0), 0, 0.9), grip: clamp(num(t.grip, 1), 0.2, 2) }; }
   for (const c of CARS) c.drift = clamp(num(c.drift, 1), 0.3, 3);
   ALL = []; // every stage in order; stars are saved by id "region-stage"
@@ -824,7 +830,8 @@ function prepareStage(i) {
   buildWorld(region, seed, L, cfg);
   const X = stats(), car = carOf(S.sel);
   const st = { type, region, k, L, i, rng: rnd(seed + 1), racers: [], obs: [], picks: [], count: 3, lastN: 0, got: 0, stats: X, time: 0, time0: 0, hp: X.maxHp, skill: car.skill, sk: { cd: 0, t: 0, shield: 0 }, top: 0,
-    press: null, pts: 0, tech: { drift: 0, start: 0, slip: 0, near: 0, jump: 0 }, ramps: [], terr: REGIONS[region].terrain, live: 0 };
+    press: null, pts: 0, tech: { drift: 0, start: 0, slip: 0, near: 0, jump: 0 }, ramps: [], terr: REGIONS[region].terrain, live: 0, d: diffLv(region, k), ph: seed % 7 };
+  st.dh = clamp(st.d - DIFF.ease * Math.max(0, X.grip - 1), 0, DIFF.max); // handling part of the curve: better handling (level, ★, car) takes some off
   G.stage = st;
   // drift: dir/time/level, mt: boost seconds left, stall: dead-engine seconds, y/vy: jump height, dft: slipstream seconds
   const P = { s: 0, x: 0, v: 0, lat: 0, n: X.nCap * 0.5, nOn: false, inv: 0, slip: 0, slipDir: 1, mesh: makeCar(car),
@@ -843,12 +850,12 @@ function prepareStage(i) {
       addRacer(s, x, (35 + i * 0.8) * (0.92 + st.rng() * 0.14), { body: bodies[Math.floor(st.rng() * 3)], c: civ[Math.floor(st.rng() * civ.length)], a: 0xffffff, model: RIVAL_MODELS[st.racers.length % RIVAL_MODELS.length] }));
   } else if (type === 'boss') {
     const B = REGIONS[region].boss;
-    addRacer(6, 3.5, 37 + region * 1.5, { body: B.body, c: B.c, a: B.a, model: BOSS_MODEL[B.body], rar: 2 }, true);
+    addRacer(6, 3.5, (37 + region * 1.5) * (1 + DIFF.bossSpd * st.d), { body: B.body, c: B.c, a: B.a, model: BOSS_MODEL[B.body], rar: 2 }, true);
   } else {
-    st.time = st.time0 = Math.max(10, Math.round(L / 24 + CFG.timeBase - i * 0.3 + (cfg ? +cfg.time || 0 : 0)));
+    st.time = st.time0 = Math.max(10, Math.round((L / 24 + CFG.timeBase - i * 0.3 + (cfg ? +cfg.time || 0 : 0)) * (1 - Math.min(0.5, DIFF.time * st.d))));
     const kinds = cfg ? Object.entries(cfg.w || {}).filter(([, w]) => w > 0) : ['cone', 'barrel', 'pothole', 'rock', 'car', REGIONS[region].hazard].map(t => [t, 1]);
     const tw = kinds.reduce((a, [, w]) => a + w, 0);
-    for (let s = 90; tw && s < L - 50; s += Math.max(8, 24 + st.rng() * 18 - region * 2)) {
+    for (let s = 90; tw && s < L - 50; s += Math.max(8, (24 + st.rng() * 18 - region * 2) / (1 + DIFF.obs * st.d))) {
       let u = st.rng() * tw, acc = 0, t = kinds[kinds.length - 1][0];
       if (st.ramps.some(r => s > r - 14 && s < r + 32)) continue; // keep jump run-ups and landings clear
       for (const [kind, w] of kinds) { acc += w; if (u < acc) { t = kind; break; } }
@@ -966,8 +973,12 @@ function update(dt) {
     else P.v -= 8 * dt;
     P.v = Math.max(0, P.v);
     // drifting locks the turn direction: steering into it turns hard, counter-steering drifts slowly back out
-    const want = (P.drift ? (P.drift * 0.5 + steer * 0.6) * (1 + 0.35 * X.drift) : steer) * (5 + P.v * 0.22) * X.grip;
-    P.lat += (want - P.lat) * Math.min(1, (P.slip > 0 ? 1.2 : 10 * X.grip * st.terr.grip * (P.air ? 0.25 : 1)) * dt);
+    // difficulty: touchier steering at speed, slower grip (drift cars slide less), and a sideways wander to correct on straights
+    const dh = st.dh, sp = clamp(P.v / X.top, 0, 1), g0 = 10 * X.grip * st.terr.grip;
+    const grip = Math.min(g0, Math.max(DIFF.floor, g0 / (1 + DIFF.slide * dh / Math.max(1, X.drift))));
+    const want = (P.drift ? (P.drift * 0.5 + steer * 0.6) * (1 + 0.35 * X.drift) : steer) * (5 + P.v * 0.22 * (1 + DIFF.steer * dh)) * X.grip
+      + DIFF.wander * dh * sp * Math.sin(st.live * 1.3 + st.ph + Math.sin(st.live * 0.47) * 2.5);
+    P.lat += (want - P.lat) * Math.min(1, (P.slip > 0 ? 1.2 : grip * (P.air ? 0.25 : 1)) * dt);
     if (P.slip > 0) { P.slip -= dt; P.lat += P.slipDir * 6 * dt; }
     P.x += P.lat * dt;
     const lim = W / 2 + 5; if (Math.abs(P.x) > lim) { P.x = Math.sign(P.x) * lim; P.lat = 0; }
@@ -1008,7 +1019,7 @@ function update(dt) {
     const rr = st.ramps.find(r0 => r.s > r0 && r.s < r0 + 6); r.mesh.position.y = rr === undefined ? 0 : (r.s - rr) / 6 * 1.2;
     if (live && P.v > 20 && r.s - P.s > 3 && r.s - P.s < TECH.slip.dist && Math.abs(r.x - P.x) < 2) drafting = true;
     if (r.boss && live && r.s > P.s + 12 && r.s < st.L - 25 && (r.trick -= dt) <= 0) {
-      r.trick = Math.max(0.6, 2.3 - st.region * 0.3);
+      r.trick = Math.max(0.6, (2.3 - st.region * 0.3) / (1 + DIFF.boss * st.d));
       addObs(REGIONS[st.region].boss.trick, r.s - 4, r.x);
     }
     const ds = r.s - P.s, dx = r.x - P.x;
@@ -1033,7 +1044,7 @@ function update(dt) {
       if (o.type === 'sand') { P.sand = !P.air; continue; }
       if ((o.type === 'rock' && o.y > 2) || P.y > 1) continue; // still falling / flying over it
       if (o.type === 'ice' || o.type === 'oil') { if (P.slip <= 0) { P.slip = 1.1; P.slipDir = st.rng() < 0.5 ? -1 : 1; msg('미끄러져요!', true); } continue; }
-      o.hit = true; hit(o.dmg, 0.55);
+      o.hit = true; hit(o.dmg * (1 + DIFF.hit * st.d), 0.55);
       if (o.type !== 'pothole') { o.alive = false; o.mesh.visible = false; }
     } else if (live && !o.near && !o.hit && o.dmg > 0 && d < -(o.len + 1)) { // passed it: close enough = near miss
       o.near = true; // only counts if it was passed this frame (not skipped over by a jump of position)
@@ -1451,8 +1462,8 @@ function toIntro(i) {
     : st.type === 'obs' ? `${st.time}초 안에 결승선까지 가세요. 떨어지는 바위와 마주 오는 차를 피하세요.`
     : `${B.name}보다 먼저 결승선을 통과하세요. ${B.desc}`;
   const rule = st.type === 'race' ? `${STARS.race3}등 ★★★ · ${STARS.race2}등 ★★ · ${STARS.race1}등 ★`
-    : st.type === 'obs' ? `남은 시간 ${Math.round(STARS.obs3 * 100)}% 이상 ★★★ · ${Math.round(STARS.obs2 * 100)}% 이상 ★★ · 통과 ★`
-    : `HP ${Math.round(STARS.boss3 * 100)}% 이상 ★★★ · ${Math.round(STARS.boss2 * 100)}% 이상 ★★ · 이기면 ★`;
+    : st.type === 'obs' ? `남은 시간 ${Math.round(starCut('obs3', st) * 100)}% 이상 ★★★ · ${Math.round(starCut('obs2', st) * 100)}% 이상 ★★ · 통과 ★`
+    : `HP ${Math.round(starCut('boss3', st) * 100)}% 이상 ★★★ · ${Math.round(starCut('boss2', st) * 100)}% 이상 ★★ · 이기면 ★`;
   const how = touchMode ? '왼쪽 버튼으로 방향, 오른쪽 버튼으로 브레이크와 니트로, 가운데 버튼으로 스킬. 가속은 자동이에요. 브레이크를 누른 채 방향을 틀면 드리프트, 떼면 부스트!'
     : '방향키나 WASD로 운전, 스페이스로 니트로, Q로 스킬, Esc로 일시정지. Shift(또는 ↓)를 누른 채 방향을 틀면 드리프트, 떼면 부스트!';
   show(`<div class="center"><div class="panel box"><div class="lead"><p class="muted">${R.name}</p><div class="stageno">${st.region + 1}-${st.k + 1}</div>
@@ -1474,7 +1485,7 @@ function finish(ok, place, reason = '', cine = false) {
   if (ok) {
     const f = st.type === 'obs' ? st.time / st.time0 : st.hp / st.stats.maxHp;
     stars = st.type === 'race' ? (place <= STARS.race3 ? 3 : place <= STARS.race2 ? 2 : 1)
-      : st.type === 'obs' ? (f >= STARS.obs3 ? 3 : f >= STARS.obs2 ? 2 : 1) : (f >= STARS.boss3 ? 3 : f >= STARS.boss2 ? 2 : 1);
+      : st.type === 'obs' ? (f >= starCut('obs3', st) ? 3 : f >= starCut('obs2', st) ? 2 : 1) : (f >= starCut('boss3', st) ? 3 : f >= starCut('boss2', st) ? 2 : 1);
   }
   const road = st.got * ECO.pickup, first = ok && !old ? ECO.firstClear + ECO.firstPerStage * st.i : 0, replay = ok && old ? ECO.replay : 0, starB = Math.max(0, stars - old) * ECO.perStar;
   // grade (separate from stars): points from drifts, start boost, slipstream, near misses, clean landings
@@ -1652,7 +1663,7 @@ window.__game = {
   menu: toMenu, intro: toIntro, go, skill: useSkill, hit: d => hit(d, 0.55),
   // teleport to the finish line with every rival behind: the next frame ends the stage normally
   finish: () => { const st = G.stage; for (const r of st.racers) r.s = Math.min(r.s, 0); st.P.s = st.L + 0.5; },
-  tech: () => TECH, last: () => G.last, terrain: () => REGIONS.map(R => R.terrain), finShow: () => FIN, fin: () => G.fin && { t: G.fin.t, s: G.stage.P.s, v: G.stage.P.v, L: G.stage.L },
+  tech: () => TECH, diff: () => ({ ...DIFF }), level: (r, k) => diffLv(r, k), stageDiff: () => G.stage && { d: G.stage.d, dh: G.stage.dh, time0: G.stage.time0, nObs: G.stage.obs.filter(o => o.type !== 'sand').length, bossTop: (G.stage.racers.find(r => r.boss) || {}).top }, last: () => G.last, terrain: () => REGIONS.map(R => R.terrain), finShow: () => FIN, fin: () => G.fin && { t: G.fin.t, s: G.stage.P.s, v: G.stage.P.v, L: G.stage.L },
   pulls: () => G.pulls, reveal: () => G.rv && { k: G.rv.k, t: G.rv.t, r: G.rv.r, burst: G.rv.burst, tA: G.rv.tA },
   ctl: () => ({ ...CTL, rect: Object.fromEntries(CBTN.map(k => { const r = ctlEl(k).getBoundingClientRect(); return [k, { x: r.x, y: r.y, w: r.width, h: r.height }]; })) }),
   obs: () => G.stage.obs.map(o => ({ type: o.type, s: o.s, x: o.x, w: o.w, len: o.len, alive: o.alive })),
