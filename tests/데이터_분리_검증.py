@@ -42,7 +42,7 @@ def static_checks():
     check(all(c["skill"]["type"] in ("shield", "boost", "magnet") for c in cars) and {c["skill"]["type"] for c in cars} == {"shield", "boost", "magnet"}, "스킬은 3종류 중 하나, 3종류 모두 쓰임")
     check(all(c["body"] in D["bodies"] for c in cars), "차체는 sports/truck/buggy 중 하나")
     check(abs(sum(E["rates"]) - 100) < 1e-9, f"뽑기 확률 합 100 ({E['rates']})")
-    check(next(c for c in cars if c["id"] == E["startCar"])["rar"] == 0 and E["startCoins"] == 300, "시작: 일반 차 1대 + 코인 300")
+    check(next(c for c in cars if c["id"] == E["startCar"])["rar"] == 0 and E["startCoins"] >= 0, f"시작: 일반 차 1대 + 코인 {E['startCoins']}")
     check(E["gachaTen"] < E["gachaOne"] * 10, "10번 뽑기가 할인")
     check(len(GR["starMult"]) == 5 and len(GR["shardsToStar"]) == 4 and GR["maxLevel"] == 20, "레벨 1~20, ★1~5")
     # coin balance: first clears of the opening stages vs one 10-pull

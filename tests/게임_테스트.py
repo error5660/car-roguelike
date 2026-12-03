@@ -229,9 +229,10 @@ def flow(pw):
     # three skill types: effect + cooldown
     cars = {c["skill"]["type"]: c for c in reversed(DATA["cars"])}
     base = {**sv(), "cars": [{"id": c["id"], "lv": 1, "star": 1, "shards": 0} for c in cars.values()]}
+    obs = next(n for n, s in enumerate(g("all()")) if s["type"] == "obs")  # no rivals bumping the car while the shield is tested
     for t, c in cars.items():
         set_save(page, {**base, "sel": c["id"]})
-        g("intro(0)"); play_until_ready(page)
+        g(f"intro({obs})"); play_until_ready(page)
         if t == "magnet": g("hit(30)"); page.wait_for_timeout(1000)
         hp0, top0 = g("info()")["hp"], g("stats()")["top"]
         page.keyboard.press("q"); page.wait_for_timeout(250)
