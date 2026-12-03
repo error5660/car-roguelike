@@ -62,7 +62,7 @@
   },
   "economy": {
     "startCar": "c01",
-    "startCoins": 150,
+    "startCoins": 300,
     "pickup": 1,
     "firstClear": 60,
     "firstPerStage": 10,
@@ -121,7 +121,7 @@
   "cars": [
     {
       "id": "c01",
-      "nm": "빨간 번개",
+      "nm": "빨간 승용차",
       "rar": 0,
       "body": "sports",
       "c": "#ff4b3e",
@@ -129,45 +129,45 @@
       "st": {
         "spd": 136,
         "acc": 13,
-        "grip": 1,
+        "grip": 0.9,
         "hp": 100,
         "nCap": 100
       },
       "drift": 1,
       "skill": {
         "type": "boost",
-        "cd": 18,
+        "cd": 20,
         "dur": 5,
         "pow": 0.25,
         "heal": 0
       }
     },
     {
-      "id": "c02",
-      "nm": "파란 파도",
+      "id": "cmx6voywqidf",
+      "nm": "파란 승용차",
       "rar": 0,
       "body": "sports",
-      "c": "#2f7bff",
-      "a": "#ffd23f",
+      "c": "#0000ff",
+      "a": "#ffd500",
       "st": {
-        "spd": 132,
-        "acc": 14,
-        "grip": 1.05,
+        "spd": 136,
+        "acc": 13,
+        "grip": 0.9,
         "hp": 100,
         "nCap": 100
       },
-      "drift": 1.05,
+      "drift": 1,
       "skill": {
         "type": "shield",
-        "cd": 15,
-        "dur": 8,
+        "cd": 20,
+        "dur": 5,
         "pow": 1,
         "heal": 0
       }
     },
     {
       "id": "c03",
-      "nm": "민트 버기",
+      "nm": "섹섹민트",
       "rar": 0,
       "body": "buggy",
       "c": "#3ddc97",
@@ -190,7 +190,7 @@
     },
     {
       "id": "c04",
-      "nm": "짐꾼 트럭",
+      "nm": "상영트럭",
       "rar": 0,
       "body": "truck",
       "c": "#ff8a3d",
@@ -213,7 +213,7 @@
     },
     {
       "id": "r01",
-      "nm": "택시 노랑",
+      "nm": "개택",
       "rar": 1,
       "body": "sports",
       "c": "#ffd23f",
@@ -236,7 +236,7 @@
     },
     {
       "id": "r02",
-      "nm": "보라 유령",
+      "nm": "보라지",
       "rar": 1,
       "body": "sports",
       "c": "#7b5cff",
@@ -259,7 +259,7 @@
     },
     {
       "id": "r03",
-      "nm": "강철 트럭",
+      "nm": "철트럭",
       "rar": 1,
       "body": "truck",
       "c": "#a8b2c6",
@@ -282,7 +282,7 @@
     },
     {
       "id": "r04",
-      "nm": "선인장 버기",
+      "nm": "선인장버기",
       "rar": 1,
       "body": "buggy",
       "c": "#3a9b5c",
@@ -305,7 +305,7 @@
     },
     {
       "id": "h01",
-      "nm": "황금 버기",
+      "nm": "황금돼지",
       "rar": 2,
       "body": "buggy",
       "c": "#f5c542",
@@ -328,7 +328,7 @@
     },
     {
       "id": "h02",
-      "nm": "얼음 트럭",
+      "nm": "스벤",
       "rar": 2,
       "body": "truck",
       "c": "#bfe6ff",
@@ -351,7 +351,7 @@
     },
     {
       "id": "h03",
-      "nm": "불꽃 스포츠",
+      "nm": "불닭",
       "rar": 2,
       "body": "sports",
       "c": "#ff3b3b",
@@ -374,7 +374,7 @@
     },
     {
       "id": "l01",
-      "nm": "은하 제트",
+      "nm": "갤럭시",
       "rar": 3,
       "body": "sports",
       "c": "#1b1f3b",
@@ -453,7 +453,7 @@
               "oil": 1,
               "ice": 0
             },
-            "sky": "#73ecff",
+            "sky": "#00ffff",
             "ground": "#86b36a"
           },
           {
@@ -469,7 +469,7 @@
               "oil": 1,
               "ice": 0
             },
-            "sky": "#73ecff",
+            "sky": "#00bda4",
             "ground": "#86b36a"
           },
           {
@@ -485,7 +485,7 @@
               "oil": 1,
               "ice": 0
             },
-            "sky": "#73ecff",
+            "sky": "#5776ff",
             "ground": "#86b36a"
           },
           {
@@ -501,7 +501,7 @@
               "oil": 1,
               "ice": 0
             },
-            "sky": "#73ecff",
+            "sky": "#7600c4",
             "ground": "#86b36a"
           }
         ]
@@ -531,9 +531,90 @@
         "boss": ""
       },
       "map": {
-        "mode": "random",
+        "mode": "custom",
         "seed": 15838,
-        "stages": []
+        "stages": [
+          {
+            "type": "race",
+            "len": 1100,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 2,
+              "car": 1,
+              "oil": 0,
+              "ice": 0
+            },
+            "sky": "#ffcf96",
+            "ground": "#e3a35c"
+          },
+          {
+            "type": "obs",
+            "len": 1300,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 2,
+              "car": 1,
+              "oil": 0,
+              "ice": 0
+            },
+            "sky": "#ffcf96",
+            "ground": "#e3a35c"
+          },
+          {
+            "type": "race",
+            "len": 1100,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 2,
+              "car": 1,
+              "oil": 0,
+              "ice": 0
+            },
+            "sky": "#ffcf96",
+            "ground": "#e3a35c"
+          },
+          {
+            "type": "obs",
+            "len": 1300,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 2,
+              "car": 1,
+              "oil": 0,
+              "ice": 0
+            },
+            "sky": "#ffcf96",
+            "ground": "#e3a35c"
+          },
+          {
+            "type": "boss",
+            "len": 1300,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 2,
+              "car": 1,
+              "oil": 0,
+              "ice": 0
+            },
+            "sky": "#ff482b",
+            "ground": "#e3a35c"
+          }
+        ]
       }
     },
     {
@@ -560,18 +641,99 @@
         "boss": ""
       },
       "map": {
-        "mode": "random",
+        "mode": "custom",
         "seed": 23757,
-        "stages": []
+        "stages": [
+          {
+            "type": "race",
+            "len": 1100,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 1,
+              "car": 1,
+              "oil": 0,
+              "ice": 1
+            },
+            "sky": "#d6ecff",
+            "ground": "#f3f7ff"
+          },
+          {
+            "type": "obs",
+            "len": 1300,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 1,
+              "car": 1,
+              "oil": 0,
+              "ice": 1
+            },
+            "sky": "#d6ecff",
+            "ground": "#f3f7ff"
+          },
+          {
+            "type": "race",
+            "len": 1100,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 1,
+              "car": 1,
+              "oil": 0,
+              "ice": 1
+            },
+            "sky": "#d6ecff",
+            "ground": "#f3f7ff"
+          },
+          {
+            "type": "obs",
+            "len": 1300,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 1,
+              "car": 1,
+              "oil": 0,
+              "ice": 1
+            },
+            "sky": "#d6ecff",
+            "ground": "#f3f7ff"
+          },
+          {
+            "type": "boss",
+            "len": 1300,
+            "time": 0,
+            "w": {
+              "cone": 1,
+              "barrel": 1,
+              "pothole": 1,
+              "rock": 1,
+              "car": 1,
+              "oil": 0,
+              "ice": 1
+            },
+            "sky": "#000000",
+            "ground": "#f3f7ff"
+          }
+        ]
       }
     }
   ],
   "damage": {
-    "cone": 8,
-    "barrel": 14,
+    "cone": 10,
+    "barrel": 17,
     "pothole": 10,
-    "rock": 22,
-    "car": 22,
+    "rock": 40,
+    "car": 30,
     "ice": 0,
     "oil": 0
   },
