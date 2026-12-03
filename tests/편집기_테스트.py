@@ -153,6 +153,7 @@ def flows(pw):
     base_text = open(os.path.join(ROOT, "data", "game.json"), encoding="utf-8").read()
     first_name = json.loads(base_text)["cars"][0]["nm"]  # names come from game.json (the editor may have renamed cars)
     gh = FakeGitHub(base_text); gh.old = base_text
+    gh.files = {t["file"] for t in json.loads(base_text)["music"]["tracks"]}  # songs already published live in the repo
     ctx.route("https://api.github.com/**", gh.handle)
     open_editor(page)
 
@@ -228,11 +229,12 @@ def flows(pw):
 
     # 3) mp3 upload -> assign -> plays in preview game
     page.click('[data-a=tab][data-p="music"]')
+    n0 = page.locator(".track").count()  # the game may already have published songs; the new one is added last
     page.set_input_files("#file", make_mp3())
-    page.wait_for_selector(".track")
-    t = draft(page)["music"]["tracks"][0]
+    page.wait_for_function(f"document.querySelectorAll('.track').length > {n0}")
+    t = draft(page)["music"]["tracks"][-1]
     check(re.fullmatch(r"audio/[a-z0-9-]+\.mp3", t["file"]) is not None and t["name"] == "테스트 음악", f"한글 파일명은 안전한 이름으로, 화면엔 한국어 이름 ({t['file']})")
-    check(t["dur"] >= 4 and "0:05" in page.inner_text(".track"), "길이·용량 표시: " + page.inner_text(".track small"))
+    check(t["dur"] >= 4 and "0:05" in page.locator(".track").last.inner_text(), "길이·용량 표시: " + page.locator(".track small").last.inner_text())
     for sel in ("music.title", "music.garage", "regions.0.music.normal"):
         page.select_option(f'select[data-p="{sel}"]', t["file"])
     page.click('.track [data-a=play]'); page.wait_for_timeout(800)
