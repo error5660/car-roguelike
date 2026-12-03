@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>폭주 차고 편집기</title>
-<link rel="icon" href="data:,">
+<title>딸키폭주 편집기</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <style>
 :root{
   --bg:#0f0f12; --panel:#18181d; --panel2:#222229; --line:#30303a; --text:#f3f3f6; --mute:#a9a9b6;
@@ -128,7 +129,7 @@ a{color:var(--g1)}
 <body>
 <div class="app">
   <nav class="side" aria-label="편집 메뉴">
-    <div class="brand"><b>폭주 차고</b><small>게임 편집기</small></div>
+    <div class="brand"><b>딸키폭주</b><small>게임 편집기</small></div>
     <div id="tabs" style="display:contents"></div>
   </nav>
   <main class="main">
@@ -229,6 +230,8 @@ function fill(d) {
   for (const b in TECH_DEF) { const o = d.rules[b] = d.rules[b] && typeof d.rules[b] === 'object' ? d.rules[b] : {}; for (const f in TECH_DEF[b]) if (!Number.isFinite(o[f])) o[f] = TECH_DEF[b][f]; }
   (d.regions || []).forEach(R => { const t = R.terrain = R.terrain && typeof R.terrain === 'object' ? R.terrain : {}; if (!Number.isFinite(t.sand)) t.sand = 0; if (!Number.isFinite(t.grip)) t.grip = 1; });
   (d.cars || []).forEach(c => { if (!Number.isFinite(c.drift)) c.drift = 1; });
+  if (!Number.isFinite(d.rules.finishShow)) d.rules.finishShow = 2.8;
+  if (d.title && typeof d.title.name !== 'string') d.title.name = '딸키폭주';
   return d;
 }
 // [path under rules, label, min, max, step, scale, help]: the same list draws the inputs and checks the values
@@ -255,6 +258,8 @@ function validate(d = D) {
   const tracks = new Set(d.music.tracks.map(t => t.file));
   const song = (v, w) => { if (v && !tracks.has(v)) E.push(`${w}: 지정한 음악이 목록에 없어요.`); };
   if (!String(d.title.tag || '').trim()) W.push('타이틀 화면 문구가 비어 있어요.');
+  if (!String(d.title.name || '').trim()) W.push('게임 이름이 비어 있어요 (게임에는 딸키폭주로 보여요).');
+  if (d.rules.finishShow !== undefined) num(d.rules.finishShow, '결승선 통과 연출 시간', 0, 6);
   if (!d.regions.length) E.push('지역이 하나도 없어요. 지역을 하나 이상 만들어 주세요.');
   d.regions.forEach((R, i) => {
     const w = `지역 ${i + 1}(${R.name || '이름 없음'})`;
@@ -373,7 +378,7 @@ function stageOf(R, type) {
 /* ---------- views ---------- */
 const VIEWS = {
   region: () => `
-    <section class="card"><h3>게임 문구</h3><p class="lead">타이틀 화면과 모두 이겼을 때 보이는 글이에요.</p><div class="grid" style="margin-top:12px">${fText('타이틀 화면 문구', 'title.tag')}${fText('모두 이겼을 때 문구', 'title.win')}</div></section>
+    <section class="card"><h3>게임 문구</h3><p class="lead">게임 이름, 타이틀 화면과 모두 이겼을 때 보이는 글이에요.</p><div class="grid" style="margin-top:12px">${fText('게임 이름', 'title.name', '타이틀 화면·메뉴·브라우저 탭에 보여요')}${fText('타이틀 화면 문구', 'title.tag')}${fText('모두 이겼을 때 문구', 'title.win')}</div></section>
     ${D.regions.map((R, i) => `<section class="card">
       <div class="rhead"><div class="thumb" style="background:linear-gradient(${R.sky} 50%,${R.ground} 50%)"></div><h3><span data-show="regions.${i}.name">${esc(R.name)}</span><small>${i + 1}번째 지역 · 마지막에 보스</small></h3>${tools('regions.' + i, D.regions.length > 1)}</div>
       <div class="grid">${fText('지역 이름', `regions.${i}.name`)}${fSel('풍경', `regions.${i}.scenery`, SCENERY, '길가에 놓이는 건물·나무 모양')}${fSel('지역 특수 장애물', `regions.${i}.hazard`, HAZARD, '무작위 장애물 구간에 섞여 나와요')}
@@ -415,7 +420,7 @@ const VIEWS = {
     <section class="card"><h3>차체 이름</h3><div class="grid" style="margin-top:12px">${Object.keys(D.bodies).map(k => fText(k === 'sports' ? '스포츠카 모양' : k === 'truck' ? '트럭 모양' : '버기 모양', `bodies.${k}.nm`)).join('')}</div></section>
     <section class="card"><h3>기본 규칙</h3>
       <div class="grid" style="margin-top:12px">${fNum('경주 구간 길이', 'rules.len.race', 300, 3000, 50)}${fNum('장애물 구간 길이', 'rules.len.obs', 300, 3000, 50)}${fNum('보스 구간 길이', 'rules.len.boss', 300, 3000, 50)}
-        ${fNum('장애물 구간 여유 시간 (초)', 'rules.timeBase', -20, 60, 1, '길이로 정한 시간에 더해져요')}</div></section>
+        ${fNum('장애물 구간 여유 시간 (초)', 'rules.timeBase', -20, 60, 1, '길이로 정한 시간에 더해져요')}${fNum('결승선 통과 연출 (초)', 'rules.finishShow', 0, 6, 0.1, '결승선을 넘고 결과 화면까지. 0이면 바로 결과')}</div></section>
     <section class="card"><h3>운전 기술</h3><p class="lead">드리프트(브레이크+방향, 오래 할수록 파랑→주황→보라), 출발 부스트, 슬립스트림(앞차 바로 뒤), 아슬아슬하게 피하기, 점프대 착지.</p>
       <div class="grid" style="margin-top:12px">${techInputs(false)}</div></section>`; },
 

@@ -1,4 +1,4 @@
-"""폭주 차고 헤드리스 테스트: python tests/게임_테스트.py
+"""딸키폭주 헤드리스 테스트: python tests/게임_테스트.py
 1) 폰·태블릿·노트북 화면에서 타이틀 → 메뉴 → 지도 → 플레이(스킬) → 결과 → 차고 → 뽑기 → 도감을 찍고 레이아웃 확인
 2) 노트북에서 새 게임 → 첫 구간 클리어 → 별·코인 저장 → 레벨업 → 뽑기 1번·10번·천장 → 도감 → 매일 보상 → 스킬 3종 → 새로고침 → 깨진 저장 복구"""
 import json, os, socket, subprocess, sys, time
@@ -126,7 +126,7 @@ def screens(pw, name, opts):
     set_save(page, {**g("info()")["save"], "coins": 5000})
     to_menu(page); page.click("[data-act=gacha]")
     shot("08_gacha", "뽑기")
-    page.click('[data-act=pull][data-v="10"]'); page.wait_for_timeout(1300)
+    page.click('[data-act=pull][data-v="10"]'); page.click("[data-act=gskip]"); page.wait_for_timeout(1300)
     check(g("state") == "pull" and page.locator(".pcard").count() == 10, "10번 뽑기 결과 10장")
     shot("09_gacha_result", "뽑기 결과")
     g("menu()"); page.click("[data-act=dex]")
@@ -194,7 +194,7 @@ def flow(pw):
     page.click('[data-act=pull][data-v="1"]'); page.wait_for_timeout(300)
     s = sv()
     check(s["coins"] == 2000 - ECO["gachaOne"] and s["gacha"]["total"] == 1, f"1번 뽑기: 코인 -{ECO['gachaOne']}, 횟수 1")
-    page.click("text=◀ 뽑기"); page.click('[data-act=pull][data-v="10"]'); page.wait_for_timeout(300)
+    page.click("[data-act=gskip]"); page.click("text=◀ 뽑기"); page.click('[data-act=pull][data-v="10"]'); page.wait_for_timeout(300)
     s = sv()
     check(s["coins"] == 2000 - ECO["gachaOne"] - ECO["gachaTen"] and s["gacha"]["total"] == 11, f"10번 뽑기: 코인 -{ECO['gachaTen']}, 횟수 11")
     owned_shards = sum(c["shards"] for c in s["cars"]) + sum(sum(GROW["shardsToStar"][:c["star"] - 1]) for c in s["cars"])
@@ -202,7 +202,7 @@ def flow(pw):
     # pity: 29 misses in a row -> the 30th is hero or better
     set_save(page, {**sv(), "coins": 500, "gacha": {"total": 40, "pity": ECO["pity"] - 1}}); to_menu(page); page.click("[data-act=gacha]")
     check(f"확정까지 1번" in page.inner_text(".pity"), "천장까지 남은 횟수 표시")
-    page.click('[data-act=pull][data-v="1"]'); page.wait_for_timeout(300)
+    page.click('[data-act=pull][data-v="1"]'); page.wait_for_timeout(300); page.click("[data-act=gskip]")
     check(page.locator(".pcard.r2, .pcard.r3").count() == 1 and sv()["gacha"]["pity"] == 0, "천장: 30번째는 영웅 이상, 카운터 0으로")
     page.click("text=◀ 뽑기")
     check(page.is_disabled('[data-act=pull][data-v="10"]') and page.is_enabled('[data-act=pull][data-v="1"]'), "코인이 모자란 뽑기 버튼은 잠김")

@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>폭주 차고</title>
-<link rel="icon" href="data:,">
+<title>딸키폭주</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
   --ink:#1b1f3b; --sun:#ffd23f; --tomato:#ff5a4e; --mint:#3ddc97; --sky:#2f9bff; --grape:#7b5cff; --paper:#ffffff; --soft:#eef3ff; --lite:#c9cbe8;
@@ -121,7 +123,7 @@ button{font:inherit;color:inherit}
 
 /* HUD */
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(10px + var(--sat)) calc(12px + var(--sar)) 0 calc(12px + var(--sal));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;font-weight:900}
-#hud[hidden],#touch[hidden],#skill[hidden]{display:none}
+#hud[hidden],#touch[hidden],#skill[hidden],.touch #skill[hidden]{display:none}
 .hl{display:flex;flex-direction:column;gap:6px;width:min(36vw,220px)}
 .bar{position:relative;height:24px;border:3px solid var(--ink);border-radius:10px;background:var(--paper);overflow:hidden}
 .bar i{position:absolute;inset:0;transform-origin:left;background:var(--tomato)}
@@ -141,14 +143,48 @@ button{font:inherit;color:inherit}
 #skill kbd{font:inherit;font-size:13px;background:var(--ink);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px}
 .touch #skill kbd{display:none}
 
-/* touch controls */
-#touch{position:fixed;left:0;right:0;bottom:0;padding:0 calc(14px + var(--sar)) calc(16px + var(--sab)) calc(14px + var(--sal));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
-#touch>div{display:flex;gap:12px;align-items:flex-end}
-#touch button{pointer-events:auto;touch-action:none;width:80px;height:80px;border:3px solid var(--ink);border-radius:22px;background:rgba(255,255,255,.88);box-shadow:0 5px 0 var(--ink);font-size:30px;font-weight:900}
-#touch button.on{transform:translateY(4px);box-shadow:0 1px 0 var(--ink);background:var(--sun)}
-#touch [data-k=down]{font-size:15px;white-space:nowrap;width:84px;height:68px}
-#touch .nit{font-size:17px;width:92px;height:92px;background:rgba(127,190,255,.92)}
-#touch [data-k=down] small{display:block;font-size:12px;opacity:.8}
+/* touch controls: layoutControls() puts each button's centre at left/top (saved per device in pokju-controls-v1); padding only exposes the safe-area insets to JS */
+#touch{position:fixed;inset:0;pointer-events:none;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
+#skill svg{display:none}
+#touch button,.touch #skill{position:fixed;left:0;top:0;bottom:auto;width:var(--bs,100px);height:var(--bs,100px);min-width:0;min-height:0;margin:0;padding:0;transform:translate(-50%,-50%);border:3px solid rgba(27,31,59,.85);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#fff;font-weight:900;font-size:13px;line-height:1.1;white-space:nowrap;opacity:var(--ca,.85);pointer-events:auto;touch-action:none;box-shadow:0 4px 0 rgba(27,31,59,.7),inset 0 3px 0 rgba(255,255,255,.35);text-shadow:0 1px 2px rgba(0,0,0,.5);transition:transform .08s,box-shadow .08s,filter .08s}
+#touch svg,.touch #skill svg{display:block;width:42%;height:42%;fill:currentColor;flex:none}
+#touch small{font-size:12px;opacity:.9}
+#touch [data-k=left],#touch [data-k=right]{background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.55),transparent 55%),linear-gradient(160deg,#6cb6ff,#3a4fd0)}
+#touch [data-k=down]{background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.5),transparent 55%),linear-gradient(160deg,#ff9a7a,#d9304a)}
+#touch [data-k=nitro]{background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.55),transparent 55%),linear-gradient(160deg,#5fe0ff,#2a6bff 60%,#5a2bd6)}
+.touch #skill{background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.55),transparent 55%),linear-gradient(160deg,#ffe066,#ff8a3d 60%,#e8476a);font-size:13px}
+.touch #skill.cool{filter:grayscale(.85) brightness(.85)}
+.touch #skill.act{box-shadow:0 0 0 3px #fff,0 0 22px 6px rgba(255,210,63,.9)}
+/* ring gauge: --p = nitro left / skill ready (0..1) */
+#touch [data-k=nitro]::before,.touch #skill::before{content:"";position:absolute;inset:1px;border-radius:50%;background:conic-gradient(var(--rc,#7fe3ff) calc(var(--p,0) * 1turn),rgba(27,31,59,.45) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));pointer-events:none}
+.touch #skill::before{--rc:#ffd23f}
+#touch button.on,.touch #skill.on{transform:translate(-50%,-50%) scale(.9);filter:brightness(1.25);box-shadow:0 0 0 4px rgba(255,255,255,.7),0 0 26px 8px rgba(255,236,140,.85)}
+body.ctledit #touch button,body.ctledit #skill{opacity:1;outline:3px dashed #fff;outline-offset:6px;cursor:grab}
+#screen.clear{pointer-events:none;background:rgba(20,23,51,.35);align-items:flex-start;justify-content:center}
+.cedit{pointer-events:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.cpanel{padding:16px 18px;display:flex;flex-direction:column;gap:12px;width:100%;max-width:560px;text-align:left}
+.cpanel h2{margin:0;font-size:24px}
+.crow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;font-weight:800;font-size:17px}
+.crow .tabs{flex:1;justify-content:flex-end}.crow .tab{flex:0 1 auto;min-width:72px;min-height:48px}
+.tab[aria-pressed="true"]{background:var(--sun)}
+.crow input{flex:1;min-width:140px;min-height:44px;accent-color:var(--grape)}
+/* finish line show */
+#fin{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
+#fin[hidden]{display:none}
+#fin b{font-size:clamp(56px,13vw,124px);font-weight:900;font-style:italic;letter-spacing:-.02em;color:var(--sun);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:0 8px 0 var(--ink);animation:slam .6s cubic-bezier(.2,1.5,.4,1) both}
+#finSub{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:6px 16px;font-size:clamp(20px,4vw,30px);font-weight:900;animation:rise .4s .45s both}
+@keyframes slam{from{opacity:0;transform:scale(2.6) rotate(-10deg)}}
+.cf{position:absolute;top:-24px;left:var(--x);width:10px;height:16px;background:var(--c);border-radius:2px;animation:fall var(--d) cubic-bezier(.3,.2,.6,1) var(--w) both}
+@keyframes fall{to{transform:translate(var(--dx),112vh) rotate(var(--r))}}
+/* gacha reveal (3D scene behind) */
+#screen.reveal{background:none;flex-direction:column;justify-content:space-between;align-items:center;touch-action:none}
+.rvui{align-self:stretch;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rvlab{display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;font-weight:900;text-align:center;animation:rise .35s both}
+.rvlab b{font-size:clamp(26px,5vw,40px);text-shadow:0 3px 0 var(--ink)}
+.rvlab .rar{font-size:16px;padding:4px 14px}
+.rvlab .new{color:var(--sun);font-size:20px}
+#flash{position:fixed;inset:0;background:#fff;pointer-events:none;opacity:0;transition:opacity .5s ease-out}
+#flash.on{opacity:.9;transition:none}
 #tip{position:fixed;left:50%;top:calc(96px + var(--sat));transform:translateX(-50%);width:max-content;max-width:min(92vw,760px);word-break:keep-all;background:rgba(27,31,59,.88);color:#fff;border-radius:12px;padding:6px 12px;font-size:15px;font-weight:800;line-height:1.35;text-align:center;pointer-events:none}
 #tip[hidden]{display:none}
 .grade{display:inline-grid;place-items:center;width:58px;height:58px;border:3px solid var(--ink);border-radius:14px;font-size:36px;font-weight:900;background:var(--soft);color:var(--ink)}
@@ -191,7 +227,6 @@ button{font:inherit;color:inherit}
   .hc>div{font-size:14px;padding:2px 8px}#spd{display:inline-block;margin:0 0 0 6px}
   #goal{font-size:17px;padding:4px 10px}#pauseBtn{min-height:44px;width:44px}
   .bar{height:20px}.bar span{line-height:14px;font-size:12px}.bar.ni{height:18px}.bar.ni span{line-height:12px;font-size:12px}
-  #touch button{width:72px;height:72px}#touch [data-k=down]{height:60px;width:78px}#touch .nit{width:84px;height:84px}
   #skill{min-height:56px;min-width:140px;font-size:15px}
   #tip{top:calc(56px + var(--sat));font-size:14px;padding:4px 10px}
   .grade{width:48px;height:48px;font-size:30px}
@@ -214,11 +249,15 @@ button{font:inherit;color:inherit}
   <div class="hr"><div id="goal"></div><button id="pauseBtn" class="btn sm" aria-label="일시정지">Ⅱ</button></div>
 </div>
 <div id="touch" hidden>
-  <div><button data-k="left" aria-label="왼쪽으로">◀</button><button data-k="right" aria-label="오른쪽으로">▶</button></div>
-  <div><button data-k="down" aria-label="브레이크 (방향과 같이 누르면 드리프트)">브레이크<small>드리프트</small></button><button data-k="nitro" class="nit">니트로</button></div>
+  <button data-k="left" aria-label="왼쪽으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5a1.5 1.5 0 0 1 2.4 1.2v14.6a1.5 1.5 0 0 1-2.4 1.2L6.2 13.2a1.5 1.5 0 0 1 0-2.4z"/></svg>왼쪽</button>
+  <button data-k="right" aria-label="오른쪽으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3.5a1.5 1.5 0 0 0-2.4 1.2v14.6a1.5 1.5 0 0 0 2.4 1.2l10.3-7.3a1.5 1.5 0 0 0 0-2.4z"/></svg>오른쪽</button>
+  <button data-k="down" aria-label="브레이크 (방향과 같이 누르면 드리프트)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19c5 0 7-3 9-7s4-7 9-7v3c-3.5 0-5 2-7 6s-5 8-11 8z"/><circle cx="5" cy="9" r="2.2"/></svg>브레이크<small>드리프트</small></button>
+  <button data-k="nitro" aria-label="니트로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 1.5c.6 4.2 6.5 6.6 6.5 12.7a7 7 0 0 1-14 0c0-3.4 2-5.6 3.3-7.8.2 2.2 1.1 3.4 2.4 3.6-.3-3.4.2-6 1.8-8.5z"/></svg>니트로</button>
 </div>
 <div id="tip" hidden></div>
-<button id="skill" hidden aria-label="스킬 쓰기"><span id="skillTxt"></span><kbd>Q</kbd></button>
+<button id="skill" hidden aria-label="스킬 쓰기"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="skillIc"/></svg><span id="skillTxt"></span><kbd>Q</kbd></button>
+<div id="fin" hidden><b>FINISH!</b><span id="finSub"></span></div>
+<div id="flash"></div>
 <div id="hitfx"></div>
 <div id="msg"></div>
 <div id="screen"></div>
@@ -242,7 +281,7 @@ const TYPE_IC = { race: '🏁', obs: '🚧', boss: '👑' };
 const RAR = ['일반', '희귀', '영웅', '전설'];
 const SKILL = { shield: ['🫧', '방어막'], boost: ['🚀', '슈퍼부스트'], magnet: ['🧲', '자석+수리'] }; // the editor offers only these types
 const DRAFT = new URLSearchParams(location.search).has('draft'); // ?draft=1: play the editor's unpublished draft
-let D, CFG, REGIONS, CARS, ECO, GROW, STARS, MUSIC, ALL, TECH;
+let D, CFG, REGIONS, CARS, ECO, GROW, STARS, MUSIC, ALL, TECH, FIN;
 // skill-driving numbers (data/game.json rules.*); an older file without them plays with these
 const TECH_DEF = {
   drift: { minSpd: 15, t1: 0.7, t2: 1.4, t3: 2.2, b1: 0.5, b2: 0.9, b3: 1.4, pow: 1.25 },
@@ -261,6 +300,7 @@ function useData(d) {
   D = d; CFG = d.rules; REGIONS = d.regions; CARS = d.cars; ECO = d.economy; GROW = d.growth; STARS = d.stars; MUSIC = d.music || { tracks: [] };
   if (!carOf(ECO.startCar)) throw new Error('bad start car');
   for (const k in OBS) if (Number.isFinite(d.damage && d.damage[k])) OBS[k].dmg = d.damage[k];
+  FIN = clamp(num(CFG.finishShow, 2.8), 0, 8); // seconds of finish show (older files: 2.8)
   TECH = {}; for (const b in TECH_DEF) { TECH[b] = {}; for (const f in TECH_DEF[b]) TECH[b][f] = num(CFG[b] && CFG[b][f], TECH_DEF[b][f]); }
   for (const R of REGIONS) { const t = R.terrain || {}; R.terrain = { sand: clamp(num(t.sand, 0), 0, 0.9), grip: clamp(num(t.grip, 1), 0.2, 2) }; }
   for (const c of CARS) c.drift = clamp(num(c.drift, 1), 0.3, 3);
@@ -284,6 +324,7 @@ function carStats(car, lv = 1, star = 1) {
 const upCost = lv => GROW.costBase + GROW.costStep * (lv - 1);
 const skillDesc = s => (s.type === 'shield' ? `다음 충돌 1번을 막아요 (${s.dur}초 동안)` : s.type === 'boost' ? `${s.dur}초 동안 최고 속도 +${Math.round(s.pow * 100)}%` : `${s.dur}초 동안 코인 끌어오기, HP ${s.heal} 회복`) + ` · 다시 쓰기 ${s.cd}초`;
 const starTxt = (n, of = 3) => '★'.repeat(n) + '☆'.repeat(Math.max(0, of - n));
+const NAME = () => String((D.title && D.title.name) || '').trim() || '딸키폭주';
 
 /* ---------- save (localStorage; any broken field falls back to its default) ---------- */
 const KEY = DRAFT ? 'pokju-garage-draft' : 'pokju-garage-v2'; // previews never touch the real save; v1 saves are ignored
@@ -330,6 +371,8 @@ function resize() {
   baseFov = portrait ? 70 : 58;
   camera.aspect = w / h; camera.fov = baseFov;
   setViewOffset();
+  if (GX) { GX.cam.aspect = w / h; GX.cam.fov = portrait ? 68 : 50; GX.cam.updateProjectionMatrix(); }
+  if (S) layoutControls();
   checkRotate();
 }
 // phones are played sideways: in portrait show a rotate prompt and pause
@@ -695,10 +738,10 @@ function update(dt) {
     if (Math.abs(d) < rad && Math.abs(p.x - P.x) < rad) { p.alive = false; p.mesh.visible = false; st.got++; }
   }
   if (G.state !== 'play') return; // a hit may have ended the stage
-  if (P.s >= st.L) {
-    if (st.type === 'obs') return finish(true, 0);
+  if (P.s >= st.L) { // crossing the line settles the result now; the finish show only plays it out
+    if (st.type === 'obs') return finish(true, 0, '', true);
     const place = 1 + st.racers.filter(r => r.s > P.s).length, need = st.type === 'boss' ? 1 : STARS.race1;
-    return place <= need ? finish(true, place) : finish(false, place, st.type === 'boss' ? `${REGIONS[st.region].boss.name}보다 늦게 들어왔어요.` : `${place}등으로 들어왔어요. ${STARS.race1}등 안에 들어야 해요.`);
+    return place <= need ? finish(true, place, '', true) : finish(false, place, st.type === 'boss' ? `${REGIONS[st.region].boss.name}보다 늦게 들어왔어요.` : `${place}등으로 들어왔어요. ${STARS.race1}등 안에 들어야 해요.`, true);
   }
   hud();
 }
@@ -734,12 +777,87 @@ function hud() {
   setTxt('#hpt', `HP ${Math.ceil(st.hp)}${sk.shield ? ' 🫧' : ''}`);
   setTxt('#stg', `${st.region + 1}-${st.k + 1} ${TYPE_NAME[st.type]}`);
   setTxt('#spd', `${Math.round(P.v * 4)} km/h  🪙 ${st.got}`);
-  setTxt('#skillTxt', `${ic} ${sk.t > 0 ? `${nm} ${Math.ceil(sk.t)}초` : sk.cd > 0 ? `${Math.ceil(sk.cd)}초 뒤` : nm}`);
-  $('#skill').className = sk.t > 0 ? 'act' : sk.cd > 0 ? 'cool' : '';
+  // touch: round button with a short label (icon drawn in SVG); PC keeps the emoji pill
+  setTxt('#skillTxt', touchMode ? (sk.t > 0 ? `${Math.ceil(sk.t)}초!` : sk.cd > 0 ? `${Math.ceil(sk.cd)}초` : nm)
+    : `${ic} ${sk.t > 0 ? `${nm} ${Math.ceil(sk.t)}초` : sk.cd > 0 ? `${Math.ceil(sk.cd)}초 뒤` : nm}`);
+  const sb = $('#skill'); sb.classList.toggle('act', sk.t > 0); sb.classList.toggle('cool', !(sk.t > 0) && sk.cd > 0);
+  setIcon(st.skill.type);
+  sb.style.setProperty('--p', (1 - sk.cd / st.skill.cd).toFixed(3));
+  $('#touch [data-k=nitro]').style.setProperty('--p', (P.n / st.stats.nCap).toFixed(3));
   const tip = st.i === 0 && st.live < 12; if ($('#tip').hidden === tip) $('#tip').hidden = !tip; // first stage: how to use the new moves
   if (st.type === 'obs') { const t = Math.ceil(st.time); setTxt('#goal', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`); $('#goal').classList.toggle('warn', st.time < 10); }
   else { const place = 1 + st.racers.filter(r => r.s > P.s).length; setTxt('#goal', `${place}/${st.racers.length + 1}등`); $('#goal').classList.toggle('warn', place > (st.type === 'boss' ? 1 : STARS.race1)); }
 }
+const SKILL_IC = { boost: 'M12 1.5l7.5 8.5H15v5H9v-5H4.5zM9 16.5h6v2H9zm1 3.5h4v2.5h-4z', shield: 'M12 2l8 3v6.2c0 5-3.4 9.3-8 10.8-4.6-1.5-8-5.8-8-10.8V5z', magnet: 'M4 3h5v8.5a3 3 0 0 0 6 0V3h5v8.5a8 8 0 0 1-16 0zm0 0' };
+const setIcon = t => { const p = $('#skillIc'); if (p.dataset.t !== t) { p.dataset.t = t; p.setAttribute('d', SKILL_IC[t]); } };
+
+/* ---------- touch control layout (pokju-controls-v1, separate from the game save) ---------- */
+const CKEY = 'pokju-controls-v1', CBTN = ['left', 'right', 'down', 'nitro', 'skill'], CSIZE = { s: 80, m: 100, l: 120 }, CMUL = { left: 1, right: 1, down: 1, nitro: 1.1, skill: 1 };
+function loadCtl() {
+  const d = { size: 'm', swap: false, alpha: 0.85, pos: {} };
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(CKEY)); } catch (e) { s = null; }
+  if (!s || typeof s !== 'object') return d;
+  if (Object.hasOwn(CSIZE, s.size)) d.size = s.size;
+  if (typeof s.swap === 'boolean') d.swap = s.swap;
+  if (Number.isFinite(s.alpha)) d.alpha = clamp(s.alpha, 0.3, 1);
+  // positions are button centres as fractions of the screen, so another screen size still works
+  if (s.pos && typeof s.pos === 'object') for (const k of CBTN) { const p = s.pos[k]; if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) d.pos[k] = { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) }; }
+  return d;
+}
+let CTL = loadCtl();
+const saveCtl = () => { try { localStorage.setItem(CKEY, JSON.stringify(CTL)); } catch (e) { /* blocked storage: settings last until reload */ } };
+const ctlEl = k => k === 'skill' ? $('#skill') : $(`#touch [data-k=${k}]`);
+function layoutControls() {
+  const w = innerWidth, h = innerHeight, bs = CSIZE[CTL.size], cs = getComputedStyle($('#touch')), m = 18, gap = 14;
+  const L = m + (parseFloat(cs.paddingLeft) || 0), R = m + (parseFloat(cs.paddingRight) || 0), B = m + (parseFloat(cs.paddingBottom) || 0);
+  // default: steering bottom-left; nitro in the corner, brake beside it, skill above it (mirrored when swapped)
+  const def = { left: [L + bs / 2, h - B - bs / 2], right: [L + bs * 1.5 + gap, h - B - bs / 2], nitro: [w - R - bs * 0.55, h - B - bs * 0.55],
+    down: [w - R - bs * 1.6 - gap, h - B - bs / 2], skill: [w - R - bs * 0.55, h - B - bs * 1.6 - gap] };
+  if (CTL.swap) [def.left, def.right] = [def.right, def.left]; // mirrored cluster still reads ◀ then ▶
+  for (const k of CBTN) {
+    const el = ctlEl(k);
+    if (k === 'skill' && !touchMode) { el.style.cssText = ''; continue; }
+    const sz = bs * CMUL[k], p = CTL.pos[k];
+    let x = p ? p.x * w : def[k][0], y = p ? p.y * h : def[k][1];
+    if (CTL.swap) x = w - x;
+    el.style.setProperty('--bs', sz + 'px');
+    el.style.left = clamp(x, sz / 2 + 4, w - sz / 2 - 4) + 'px'; el.style.top = clamp(y, sz / 2 + 4, h - sz / 2 - 4) + 'px';
+  }
+  document.body.style.setProperty('--ca', CTL.alpha);
+}
+function toControls() {
+  if (G.state !== 'play') { setState('controls'); showroom(); }
+  const seg = ['s', 'm', 'l'].map((k, i) => `<button class="tab" data-act="csize" data-v="${k}" aria-pressed="${CTL.size === k}">${['작게', '보통', '크게'][i]}</button>`).join('');
+  show(`<div class="center"><div class="panel cpanel"><h2>🎮 조작 설정</h2>
+    <div class="crow"><span>버튼 크기</span><div class="tabs">${seg}</div></div>
+    <div class="crow"><span>왼손잡이용 (좌우 바꾸기)</span><button class="tab" data-act="cswap" aria-pressed="${CTL.swap}">${CTL.swap ? '켜짐' : '꺼짐'}</button></div>
+    <div class="crow"><span>투명도</span><input type="range" class="calpha" min="0.3" max="1" step="0.05" value="${CTL.alpha}" aria-label="버튼 투명도"></div>
+    <div class="row2"><button class="btn" data-act="cedit" autofocus>✋ 위치 편집</button>${back('ctlback', G.state === 'play' ? '◀ 일시정지로' : '◀ 메뉴')}</div></div></div>`, 'dark');
+}
+// position edit: buttons are shown over the current screen and dragged; nothing is stored until 저장
+function ctlEdit(on) {
+  document.body.classList.toggle('ctledit', on);
+  $('#touch').hidden = $('#skill').hidden = !on;
+  if (on) {
+    if (G.state !== 'play') { const c = carOf(S.sel); setIcon(c.skill.type); $('#skillTxt').textContent = SKILL[c.skill.type][1]; delete hudCache['#skillTxt']; }
+    show(`<div class="cedit"><p class="chiptext">버튼을 끌어서 옮기세요</p><button class="btn" data-act="csave">저장</button><button class="btn ghost" data-act="creset">초기화</button><button class="btn ghost" data-act="ccancel">취소</button></div>`, 'clear');
+  } else { layoutControls(); toControls(); }
+}
+let drag = null;
+addEventListener('pointerdown', e => {
+  if (!document.body.classList.contains('ctledit')) return;
+  const el = e.target.closest('#touch button, #skill'); if (!el) return;
+  e.preventDefault(); e.stopPropagation(); drag = { el, id: e.pointerId }; el.setPointerCapture(e.pointerId);
+}, true);
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const r = parseFloat(drag.el.style.getPropertyValue('--bs')) / 2 + 4;
+  drag.el.style.left = clamp(e.clientX, r, innerWidth - r) + 'px'; drag.el.style.top = clamp(e.clientY, r, innerHeight - r) + 'px';
+}, true);
+addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) drag = null; }, true);
+addEventListener('pointercancel', () => { drag = null; }, true);
+
 let msgT = 0;
 function msg(text, small) { const m = $('#msg'); m.textContent = text; m.className = ''; void m.offsetWidth; m.className = 'go' + (small ? ' small' : ''); clearTimeout(msgT); msgT = setTimeout(() => m.className = '', 950); }
 
@@ -749,8 +867,9 @@ function show(html, look = '') { scr.innerHTML = html; scr.className = html ? 'o
 function setState(s) {
   G.state = s; G.paused = false;
   $('#hud').hidden = $('#skill').hidden = !(s === 'play');
-  $('#tip').hidden = true;
+  $('#tip').hidden = true; $('#fin').hidden = s !== 'finish';
   $('#touch').hidden = !(s === 'play' && touchMode);
+  document.body.classList.remove('ctledit');
   setViewOffset();
   music(trackFor(s));
 }
@@ -761,7 +880,7 @@ let bgm = null, bgmSrc = '', bgmWant = '', unlockedAudio = false;
 const bgmVol = () => A.muted ? 0 : A.vol;
 function trackFor(s) {
   if (s === 'title') return MUSIC.title;
-  if (s === 'result') return MUSIC.result;
+  if (s === 'result' || s === 'finish') return MUSIC.result;
   if (s !== 'intro' && s !== 'play') return MUSIC.garage;
   const st = G.stage, m = st && REGIONS[st.region].music;
   return m ? (st.type === 'boss' ? m.boss : m.normal) : '';
@@ -783,6 +902,19 @@ function setVol() { save(); if (bgm) { clearInterval(bgm._f); bgm.volume = bgmVo
 function unlockAudio() { if (unlockedAudio) return; unlockedAudio = true; music(bgmWant); }
 addEventListener('pointerdown', unlockAudio); addEventListener('keydown', unlockAudio);
 const volUI = () => MUSIC.tracks && MUSIC.tracks.length ? `<div class="vol chiptext"><button class="btn sm ghost" data-act="mute" aria-label="소리 켜기/끄기">${A.muted ? '🔇' : '🔊'}</button><input type="range" min="0" max="1" step="0.05" value="${A.vol}" aria-label="음량"></div>` : '';
+// sound effects: tiny WebAudio synth, notes = [freq, start s, length s, wave, gain, slide-to freq]; follows the music volume/mute
+let AC = null;
+function sfx(notes) {
+  if (A.muted || !A.vol) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { return; }
+  const t0 = AC.currentTime + 0.02;
+  for (const [f, at, d, type = 'triangle', g = 0.18, f2] of notes) {
+    const o = AC.createOscillator(), v = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t0 + at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + at + d);
+    v.gain.setValueAtTime(0.0001, t0 + at); v.gain.exponentialRampToValueAtTime(g * A.vol, t0 + at + 0.02); v.gain.exponentialRampToValueAtTime(0.0001, t0 + at + d);
+    o.connect(v); v.connect(AC.destination); o.start(t0 + at); o.stop(t0 + at + d + 0.05);
+  }
+}
 const coinChip = () => `<div class="chip">🪙 ${S.coins}</div>`;
 const back = (act, label) => `<button class="btn sm ghost" data-act="${act}">${label}</button>`;
 
@@ -799,7 +931,8 @@ function daily() {
 
 function toTitle() {
   setState('title'); showroom();
-  show(`<div class="center"><h1 class="logo"><span>폭주</span><span>차고</span></h1>
+  const nm = NAME(), h = Math.ceil(nm.length / 2);
+  show(`<div class="center"><h1 class="logo"><span>${nm.slice(0, h)}</span><span>${nm.slice(h)}</span></h1>
     <p class="tag">${D.title.tag}</p>${volUI()}
     <button class="btn big" data-act="menu" autofocus>시작하기</button></div>`);
 }
@@ -807,7 +940,7 @@ function toMenu() {
   const got = daily() || G.gift; G.gift = 0;
   setState('menu'); showroom();
   const o = mine(), c = carOf(o.id), done = ALL.filter(s => S.stars[s.id]).length;
-  show(`<div class="wrap"><div class="gbar"><h2>폭주 차고</h2>${coinChip()}</div>
+  show(`<div class="wrap"><div class="gbar"><h2>${NAME()}</h2>${touchMode ? back('ctl', '🎮 조작 설정') : ''}${coinChip()}</div>
     <div class="mlay"><div class="mycar panel"><p class="muted">지금 타는 차</p><h3>${c.nm}</h3><div class="row2"><span class="rar r${c.rar}">${RAR[c.rar]}</span><b>${starTxt(o.star, 5)}</b><b>Lv.${o.lv}</b></div>
       <p class="sk">${SKILL[c.skill.type].join(' ')}</p><p class="muted">깬 구간 ${done} / ${ALL.length}</p>
       ${got ? `<div class="gift" role="status">🎁 매일 보상 +${got} 코인 (연속 ${S.daily.streak}일째)</div>` : ''}${volUI()}</div>
@@ -870,8 +1003,109 @@ function pull(n) {
   const cost = n === 10 ? ECO.gachaTen : ECO.gachaOne;
   if (S.coins < cost) return;
   S.coins -= cost;
-  G.pulls = { n, res: [...Array(n)].map(pullOne) }; save();
-  toPull();
+  G.pulls = { n, res: [...Array(n)].map(pullOne) }; save(); // saved before the show: leaving mid-show keeps the cars
+  toReveal();
+}
+
+/* ---------- gacha reveal: its own small 3D scene; results are already decided and saved, this only shows them ---------- */
+const RCOL = [0x8fd0ff, 0xa66bff, 0xffc83d, 0xff8a3d], NP = reduceMotion ? 120 : 420; // particles (fewer with reduced motion)
+let GX = null;
+function gxBuild() {
+  const sc = new THREE.Scene(), add = o => (sc.add(o), o), glowMat = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  sc.background = new THREE.Color(0x07081a); sc.fog = new THREE.Fog(0x07081a, 14, 34);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x303860, 0.75));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.7); dl.position.set(2, 5, 4); sc.add(dl);
+  const light = add(new THREE.PointLight(0xffffff, 0, 12)); light.position.set(0, 1.4, 1.5);
+  const cam = new THREE.PerspectiveCamera(portrait ? 68 : 50, innerWidth / innerHeight, 0.1, 100);
+  const glowTex = canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+  const fadeTex = canvasTex(4, 64, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+  // floor: dark disc + glowing ring
+  add(new THREE.Mesh(new THREE.CircleGeometry(9, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x141833, depthWrite: false }))); // no depth write: the glow sprite is not cut off at the floor
+  const ring = add(new THREE.Mesh(new THREE.RingGeometry(2.2, 2.5, 56).rotateX(-Math.PI / 2), glowMat(0xffffff))); ring.position.y = 0.02;
+  // capsule: two half shells + a band, it spins, shakes and pops open
+  const shell = (top, c) => new THREE.Mesh(new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, top ? 0 : Math.PI / 2, Math.PI / 2), new THREE.MeshPhongMaterial({ color: c, emissive: c, emissiveIntensity: 0.15, shininess: 100, side: THREE.DoubleSide }));
+  const cap = add(new THREE.Group()), top = shell(true, 0xffffff), bot = shell(false, 0x2b3166);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(1.01, 0.07, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  cap.add(top, bot, band);
+  const glow = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+  const pm = glowMat(0xffffff); pm.map = fadeTex;
+  const pillar = add(new THREE.Mesh(new THREE.CylinderGeometry(1, 1.5, 16, 32, 1, true).translate(0, 8, 0), pm));
+  const pos = new Float32Array(NP * 3), col = new Float32Array(NP * 3), pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const pts = add(new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.22, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+  pts.frustumCulled = false;
+  return { sc, cam, light, ring, cap, top, bot, band, glow, pillar, pts, vel: new Float32Array(NP * 3), car: null };
+}
+function toReveal() {
+  setState('reveal'); GX = GX || gxBuild();
+  show(`<div class="rvui"><p class="chiptext" id="rvn"></p><button class="btn" data-act="gskip">건너뛰기 ⏭</button></div><div id="rvcard"></div>`, 'reveal');
+  G.rv = { k: 0 }; rvCard();
+}
+// one card: charge (capsule spins and shakes, longer for rarer) -> burst -> the car turns in the rarity's light
+function rvCard() {
+  const v = G.rv, res = G.pulls.res[v.k], r = res.rar, fast = G.pulls.n > 1 && r < 2, X = GX;
+  Object.assign(v, { t: 0, r, burst: false, tA: fast ? 0.7 : 1.1 + r * 0.5, tB: fast ? 1.0 : 1.5 + r * 0.55, shake: 0 });
+  if (X.car) X.sc.remove(X.car);
+  X.car = makeCar(carOf(res.id)); X.car.scale.setScalar(0.001); X.sc.add(X.car);
+  X.cap.visible = true; X.cap.position.set(0, 1.3, 0); X.cap.rotation.set(0, 0, 0); X.top.position.y = X.bot.position.y = 0; X.top.rotation.x = X.bot.rotation.x = 0;
+  X.pillar.material.opacity = 0; X.pts.visible = false; X.light.intensity = 0;
+  $('#rvn').textContent = G.pulls.n > 1 ? `${v.k + 1} / ${G.pulls.n}` : '뽑는 중…';
+  $('#rvcard').innerHTML = '';
+  sfx([[90, 0, v.tA, 'sawtooth', 0.05, 260 + r * 120]]);
+}
+function rvColor(c, r, t) { if (r === 3) c.setHSL((t * 0.45) % 1, 1, 0.62); else c.setHex(RCOL[r]); return c; }
+function rvBurst() {
+  const v = G.rv, X = GX, res = G.pulls.res[v.k], c = carOf(res.id), n = Math.round(NP * (0.35 + v.r * 0.22)), p = X.pts.geometry.attributes, tc = new THREE.Color();
+  v.burst = true; v.shake = 0.25 + v.r * 0.18;
+  for (let i = 0; i < NP; i++) {
+    const a = Math.random() * Math.PI * 2, u = Math.random() * 2 - 1, sp = i < n ? 3 + Math.random() * (5 + v.r * 3) : 0, q = Math.sqrt(1 - u * u);
+    p.position.setXYZ(i, 0, 1.3, i < n ? 0 : -500); // unused ones parked beyond the far plane
+    X.vel.set([Math.cos(a) * q * sp, Math.abs(u) * sp + 2, Math.sin(a) * q * sp], i * 3);
+    rvColor(tc, v.r, Math.random() * 3); if (v.r < 3 && Math.random() < 0.3) tc.setHex(0xffffff);
+    p.color.setXYZ(i, tc.r, tc.g, tc.b);
+  }
+  p.position.needsUpdate = p.color.needsUpdate = true; X.pts.visible = true; X.pts.material.opacity = 1;
+  const f = $('#flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on')));
+  const chime = [523, 659, 784, 1047, 1319].slice(0, 2 + v.r).map((hz, i) => [hz, 0.08 + i * 0.1, 0.5 + v.r * 0.15]);
+  sfx([[180, 0, 0.35, 'square', 0.12, 900], [60, 0, 0.5, 'sine', 0.3, 40], ...chime]);
+  $('#rvcard').innerHTML = `<div class="rvlab"><span class="rar r${v.r}">${RAR[v.r]}</span><b>${c.nm}</b><span class="new">${res.isNew ? 'NEW!' : `조각 +${res.shard}${res.up ? ` · ★${mine(res.id).star} 돌파!` : ''}`}</span></div>`;
+}
+function rvNext() { const v = G.rv; if (++v.k >= G.pulls.n) toPull(); else rvCard(); }
+function rvTap() { const v = G.rv; if (!v.burst) v.t = v.tA; else if (v.t > v.tA + 0.35) rvNext(); }
+function revealUpdate(dt) {
+  const v = G.rv, X = GX, cam = X.cam, ease = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+  v.t += dt;
+  const col = rvColor(new THREE.Color(), v.r, v.t);
+  let cz;
+  if (v.t < v.tA) { // charge: rarer = longer; hero/legend glow white first, then flip to their colour near the end
+    const k = v.t / v.tA, tease = v.r >= 2 && k < 0.6;
+    X.cap.rotation.y += dt * (2 + k * 16); X.cap.rotation.z = Math.sin(v.t * 34) * 0.18 * k * k; X.cap.position.y = 1.3 + Math.sin(v.t * 4) * 0.08;
+    X.glow.material.color.copy(tease ? new THREE.Color(0xffffff) : col); X.glow.position.set(0, 1.3, 0); X.glow.scale.setScalar(2.2 + k * 2.2 + Math.sin(v.t * 22) * 0.25 * k);
+    X.band.material.color.copy(tease ? new THREE.Color(0xffffff) : col);
+    X.ring.material.opacity = 0.25 + k * 0.5; X.ring.material.color.copy(X.band.material.color);
+    cz = 8.5 - ease(k) * 2.6;
+  } else {
+    if (!v.burst) rvBurst();
+    const u = v.t - v.tA;
+    X.top.position.y = u * 7; X.bot.position.y = -u * 5; X.top.rotation.x = u * 3; X.bot.rotation.x = -u * 2;
+    if (u > 0.5) X.cap.visible = false;
+    X.glow.material.color.copy(col); X.glow.scale.setScalar(Math.max(2.5, 7 - u * 6)); X.glow.position.y = 1.2;
+    X.pillar.material.color.copy(col); X.pillar.material.opacity = Math.min(1, u * 5) * (0.45 + 0.35 * Math.max(0, 1 - u / 1.5)); X.pillar.scale.set(0.6 + ease(u * 2) * (0.6 + v.r * 0.15), 1, 0.6 + ease(u * 2) * (0.6 + v.r * 0.15));
+    X.ring.material.color.copy(col); X.ring.material.opacity = 0.8;
+    X.light.color.copy(col); X.light.intensity = 2.5 * Math.max(0.35, 1 - u);
+    const s = ease(u / 0.55) * (1 + 0.12 * Math.sin(Math.min(1, u / 0.55) * Math.PI)); X.car.scale.setScalar(Math.max(0.001, s)); X.car.rotation.y += dt * 1.6;
+    cz = 6.8 + ease(u / 1.2) * 1.8;
+    if (u > v.tB) return rvNext();
+  }
+  if (X.pts.visible) { // particles: fly out, fall, fade
+    const p = X.pts.geometry.attributes.position, vel = X.vel, drag = Math.exp(-1.6 * dt);
+    for (let i = 0; i < NP; i++) { const j = i * 3; vel[j + 1] -= 5 * dt; vel[j] *= drag; vel[j + 1] *= drag; vel[j + 2] *= drag; p.setXYZ(i, p.getX(i) + vel[j] * dt, p.getY(i) + vel[j + 1] * dt, p.getZ(i) + vel[j + 2] * dt); }
+    p.needsUpdate = true; X.pts.material.opacity = Math.max(0, 1 - (v.t - v.tA) / (v.tB + 0.3));
+  }
+  v.shake = Math.max(0, v.shake - dt);
+  const sh = reduceMotion ? 0 : v.shake;
+  cam.position.set(Math.sin(v.t * 0.4) * 0.8 + (Math.random() - 0.5) * sh, 2.3 + (Math.random() - 0.5) * sh, cz);
+  cam.lookAt(0, v.burst ? 0.55 : 1.1, 0); // after the burst aim lower so the car sits above the name label
 }
 function toPull() {
   const { n, res } = G.pulls, best = res.reduce((a, r) => r.rar > a.rar ? r : a, res[0]);
@@ -917,7 +1151,7 @@ function go() {
   hud();
 }
 // stage end: stars from the data's rules, coins = road coins + first clear or replay bonus + bonus for each new star
-function finish(ok, place, reason = '') {
+function finish(ok, place, reason = '', cine = false) {
   const st = G.stage, id = ALL[st.i].id, old = S.stars[id] || 0;
   let stars = 0;
   if (ok) {
@@ -933,23 +1167,49 @@ function finish(ok, place, reason = '') {
   S.coins += road + first + replay + starB + gradeB;
   if (stars > old) S.stars[id] = stars;
   save();
-  setState('result');
   const nx = ALL[st.i + 1], lastWin = ok && !nx;
   const line = (k, v) => v ? `<span>${k}</span><b>🪙 ${v}</b>` : '';
-  show(`<div class="center"><div class="panel box"><div class="lead"><p class="big-word">${ok ? (st.type === 'boss' ? '보스 격파!' : '통과!') : '실패'}</p><span class="bigstar" aria-label="별 ${stars}개">${starTxt(stars)}</span>
+  const result = () => { setState('result'); show(`<div class="center"><div class="panel box"><div class="lead"><p class="big-word">${ok ? (st.type === 'boss' ? '보스 격파!' : '통과!') : '실패'}</p><span class="bigstar" aria-label="별 ${stars}개">${starTxt(stars)}</span>
     ${grade ? `<div class="row2"><span class="grade g${grade}" aria-label="등급 ${grade}">${grade}</span><span class="muted">기술 점수 ${st.pts}</span></div>` : ''}</div>
     <div class="rest">${ok ? '' : `<p class="goal">${reason}</p>`}${lastWin ? `<p class="goal">${D.title.win}</p>` : ''}
     <div class="stats">${place ? `<span>순위</span><b>${place}등</b>` : st.type === 'obs' ? `<span>남은 시간</span><b>${Math.ceil(st.time)}초</b>` : ''}
       ${line('주운 코인', road)}${line('처음 깬 보너스', first)}${line('다시 깬 보상', replay)}${line('새 별 보너스', starB)}${line(`등급 ${grade} 보너스`, gradeB)}<span>합계</span><b>🪙 ${road + first + replay + starB + gradeB}</b></div>
     ${ok ? `<p class="muted">${techTxt}</p>` : ''}
     ${ok && nx && nx.region !== st.region && !old ? `<p class="goal">${REGIONS[nx.region].name} 지역이 열렸어요.</p>` : ''}
-    <div class="row2">${ok && nx ? `<button class="btn big" data-act="intro" data-v="${nx.i}" autofocus>다음 구간 ▶</button>` : ''}<button class="btn ${ok && nx ? '' : 'big'}" data-act="intro" data-v="${st.i}" ${ok && nx ? '' : 'autofocus'}>다시 하기</button>${back('map', '지도로')}</div></div></div></div>`, 'dark');
+    <div class="row2">${ok && nx ? `<button class="btn big" data-act="intro" data-v="${nx.i}" autofocus>다음 구간 ▶</button>` : ''}<button class="btn ${ok && nx ? '' : 'big'}" data-act="intro" data-v="${st.i}" ${ok && nx ? '' : 'autofocus'}>다시 하기</button>${back('map', '지도로')}</div></div></div></div>`, 'dark'); };
+  if (!cine || !FIN) return result();
+  // finish show: input locked, the car coasts past the line while the camera follows, then the result screen
+  G.fin = { t: 0, result }; setState('finish');
+  for (const k in K) K[k] = false;
+  $('#finSub').textContent = `${place ? place + '등' : ok ? '통과' : ''}${ok ? ` ${starTxt(stars)} · 등급 ${grade}` : ''}`;
+  $('#fin').querySelectorAll('.cf').forEach(c => c.remove());
+  if (ok) {
+    const cols = ['#ff5a4e', '#ffd23f', '#3ddc97', '#2f9bff', '#7b5cff', '#ff9ad5', '#ffffff'], n = reduceMotion ? 24 : 110;
+    for (let j = 0; j < n; j++) {
+      const c = document.createElement('i'); c.className = 'cf';
+      c.style.cssText = `--x:${Math.random() * 100}%;--c:${cols[j % cols.length]};--d:${1.6 + Math.random() * 1.6}s;--w:${Math.random() * 0.8}s;--dx:${(Math.random() - 0.5) * 240}px;--r:${(Math.random() - 0.5) * 1440}deg`;
+      $('#fin').appendChild(c);
+    }
+  }
+  sfx(ok ? [[523, 0, 0.16], [659, 0.13, 0.16], [784, 0.26, 0.16], [1047, 0.39, 0.6], [784, 0.39, 0.6, 'square', 0.06]] : [[392, 0, 0.25], [311, 0.22, 0.5]]);
+}
+function finUpdate(dt) {
+  const st = G.stage, P = st.P, f = G.fin;
+  f.t += dt;
+  P.v = Math.max(0, P.v - Math.max(5, P.v * 0.9) * dt); P.lat *= Math.exp(-4 * dt); P.x += P.lat * dt; P.s += P.v * dt;
+  P.nOn = false; P.mt = 0; P.drift = P.drL = 0; P.dft = 0;
+  if (P.air) { P.y += P.vy * dt; P.vy -= 25 * dt; if (P.y <= 0) { P.y = 0; P.air = false; } }
+  placeAt(P.mesh, P.s, P.x, -P.lat * 0.04); P.mesh.position.y = P.y; P.mesh.rotation.x = 0; spin(P.mesh, P.v * dt);
+  for (const m of P.sparks) m.visible = false;
+  for (const r of st.racers) { r.v = Math.max(0, r.v - Math.max(4, r.v * 0.6) * dt); r.s += r.v * dt; placeAt(r.mesh, r.s, r.x); spin(r.mesh, r.v * dt); }
+  if (f.t >= FIN) { G.fin = null; f.result(); }
 }
 function pause(on) {
   if (G.state !== 'play') return;
   G.paused = on; $('#touch').hidden = on || !touchMode; $('#skill').hidden = on; if (on) $('#tip').hidden = true;
+  document.body.classList.remove('ctledit'); layoutControls();
   for (const k in K) K[k] = false;
-  show(on ? `<div class="center"><div class="panel box"><p class="big-word">일시정지</p>${volUI()}<button class="btn big" data-act="resume" autofocus>계속 달리기</button><button class="btn red" data-act="quit">포기하기</button></div></div>` : '');
+  show(on ? `<div class="center"><div class="panel box"><p class="big-word">일시정지</p>${volUI()}<button class="btn big" data-act="resume" autofocus>계속 달리기</button>${touchMode ? back('ctl', '🎮 조작 설정') : ''}<button class="btn red" data-act="quit">포기하기</button></div></div>` : '');
 }
 
 /* ---------- input ---------- */
@@ -972,15 +1232,29 @@ scr.addEventListener('click', e => {
     case 'quit': G.paused = false; finish(false, 0, '주행을 포기했어요.'); break;
     case 'sel': if (mine(v)) { S.sel = v; save(); } toGarage(); break;
     case 'up': { const o = mine(), c = upCost(o.lv); if (S.coins >= c && o.lv < GROW.maxLevel) { S.coins -= c; o.lv++; save(); } toGarage(); break; }
+    case 'gskip': toPull(); break;
+    case 'ctl': toControls(); break;
+    case 'ctlback': if (G.state === 'play') pause(true); else toMenu(); break;
+    case 'csize': CTL.size = v; saveCtl(); layoutControls(); toControls(); break;
+    case 'cswap': CTL.swap = !CTL.swap; saveCtl(); layoutControls(); toControls(); break;
+    case 'cedit': ctlEdit(true); break;
+    case 'creset': CTL.pos = {}; saveCtl(); layoutControls(); break;
+    case 'ccancel': ctlEdit(false); break;
+    case 'csave': {
+      for (const k of CBTN) { const el = ctlEl(k), x = parseFloat(el.style.left) / innerWidth; CTL.pos[k] = { x: clamp(CTL.swap ? 1 - x : x, 0, 1), y: clamp(parseFloat(el.style.top) / innerHeight, 0, 1) }; }
+      saveCtl(); ctlEdit(false); break;
+    }
   }
 });
+scr.addEventListener('pointerdown', e => { if (G.state === 'reveal' && !e.target.closest('[data-act]')) rvTap(); });
 scr.addEventListener('input', e => {
+  if (e.target.matches('.calpha')) { CTL.alpha = clamp(+e.target.value, 0.3, 1); saveCtl(); layoutControls(); return; }
   if (!e.target.matches('.vol input')) return;
   A.vol = +e.target.value; A.muted = false; setVol();
   const m = scr.querySelector('[data-act=mute]'); if (m) m.textContent = '🔊';
 });
 $('#pauseBtn').addEventListener('click', () => pause(!G.paused));
-$('#skill').addEventListener('pointerdown', e => { e.preventDefault(); useSkill(); });
+$('#skill').addEventListener('pointerdown', e => { e.preventDefault(); useSkill(); const b = $('#skill'); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 160); });
 addEventListener('keydown', e => {
   if (e.code === 'Escape') { pause(!G.paused); return; }
   if (e.code === 'KeyQ' && G.state === 'play') { useSkill(); return; }
@@ -995,7 +1269,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerdown', set(true));
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, set(false));
 }
-addEventListener('touchstart', () => { if (!touchMode) { touchMode = true; document.body.classList.add('touch'); $('#touch').hidden = G.state !== 'play'; checkRotate(); } }, { passive: true });
+addEventListener('touchstart', () => { if (!touchMode) { touchMode = true; document.body.classList.add('touch'); $('#touch').hidden = G.state !== 'play'; layoutControls(); checkRotate(); } }, { passive: true });
 addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());
 
@@ -1004,7 +1278,8 @@ let last = performance.now();
 function frame(t) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
-  if (G.state === 'play' && !G.paused) update(dt);
+  if (G.state === 'reveal') { revealUpdate(dt); renderer.render(GX.sc, GX.cam); return; }
+  if (G.state === 'play' && !G.paused) update(dt); else if (G.state === 'finish') finUpdate(dt);
   if (G.cam === 'orbit') orbitCam(dt); else if (G.stage && !G.paused) followCam(dt);
   renderer.render(scene, camera);
 }
@@ -1016,7 +1291,8 @@ resize();
     return show(`<div class="center"><div class="panel box"><p class="big-word" style="font-size:40px">앗!</p><p class="goal">게임 정보를 불러오지 못했어요.<br>인터넷 연결을 확인하고 다시 시도해 주세요.</p><button class="btn big" data-act="reload" autofocus>다시 시도</button></div></div>`);
   }
   if (DRAFT) $('#draftTag').hidden = false;
-  S = load(); A = S.audio; toTitle(); requestAnimationFrame(frame);
+  document.title = NAME();
+  S = load(); A = S.audio; layoutControls(); toTitle(); requestAnimationFrame(frame);
 })();
 
 /* debug hook for automated tests */
@@ -1028,7 +1304,9 @@ window.__game = {
   menu: toMenu, intro: toIntro, go, skill: useSkill, hit: d => hit(d, 0.55),
   // teleport to the finish line with every rival behind: the next frame ends the stage normally
   finish: () => { const st = G.stage; for (const r of st.racers) r.s = Math.min(r.s, 0); st.P.s = st.L + 0.5; },
-  tech: () => TECH, last: () => G.last, terrain: () => REGIONS.map(R => R.terrain),
+  tech: () => TECH, last: () => G.last, terrain: () => REGIONS.map(R => R.terrain), finShow: () => FIN, fin: () => G.fin && { t: G.fin.t, s: G.stage.P.s, v: G.stage.P.v, L: G.stage.L },
+  pulls: () => G.pulls, reveal: () => G.rv && { k: G.rv.k, t: G.rv.t, r: G.rv.r, burst: G.rv.burst, tA: G.rv.tA },
+  ctl: () => ({ ...CTL, rect: Object.fromEntries(CBTN.map(k => { const r = ctlEl(k).getBoundingClientRect(); return [k, { x: r.x, y: r.y, w: r.width, h: r.height }]; })) }),
   obs: () => G.stage.obs.map(o => ({ type: o.type, s: o.s, x: o.x, w: o.w, len: o.len, alive: o.alive })),
   // move the car (tests then drive it with real key presses from there)
   rival: () => { const r = G.stage.racers.reduce((a, b) => b.s > a.s ? b : a); return { s: r.s, x: r.x, v: r.v }; },

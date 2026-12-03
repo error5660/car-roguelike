@@ -85,7 +85,7 @@ def draft_checks(pw):
     page.click("text=시작하기"); page.click("[data-act=gacha]")
     heroes = []
     for k in range(3):
-        page.click('[data-act=pull][data-v="10"]'); page.wait_for_timeout(200)
+        page.click('[data-act=pull][data-v="10"]'); page.click("[data-act=gskip]"); page.wait_for_timeout(200)
         heroes.append(page.locator(".pcard.r2, .pcard.r3").count())
         page.click("text=◀ 뽑기")
     s = g("info()")["save"]
