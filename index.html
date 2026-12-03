@@ -499,8 +499,76 @@ function load() {
   if (s.audio && typeof s.audio === 'object') { if (Number.isFinite(s.audio.vol)) d.audio.vol = clamp(s.audio.vol, 0, 1); if (typeof s.audio.muted === 'boolean') d.audio.muted = s.audio.muted; }
   return d;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked: keep playing */ } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked: keep playing */ } cloudDirty(); }
 let S;
+/* ---------- Google login + cloud save (Firestore users/{uid}; only the save is stored, no email or name) ---------- */
+const FB = { // web config: public by design, access is limited by the Firestore rules
+  apiKey: 'AIzaSyBdKJ3sB2RqnFiLinbnmYvDC0M1hliU6Kw', authDomain: 'ddalki-ca478.firebaseapp.com', projectId: 'ddalki-ca478',
+  storageBucket: 'ddalki-ca478.firebasestorage.app', messagingSenderId: '827266199762', appId: '1:827266199762:web:fb7f64664730c515b83d0b' };
+const LKEY = 'pokju-cloud-v1'; // { uid, at: cloud time we last synced, dirty: changed here since then }
+const CL = { api: null, user: null, ready: false, timer: 0 }; // ready: first sync done; nothing is uploaded before that
+const link = () => { try { return JSON.parse(localStorage.getItem(LKEY)) || {}; } catch (e) { return {}; } };
+const setLink = l => { try { localStorage.setItem(LKEY, JSON.stringify(l)); } catch (e) { /* blocked storage */ } };
+const cloudLabel = () => CL.user ? (CL.ready ? '☁️ 로그아웃' : '☁️ 연결 중…') : '구글 로그인';
+const cloudBtns = () => document.querySelectorAll('[data-act="login"]').forEach(b => { b.textContent = cloudLabel(); });
+const played = s => Object.keys(s.stars).length > 0 || s.cars.length > 1 || s.cars[0].lv > 1 || s.gacha.total > 0;
+async function cloudInit() {
+  if (DRAFT || CL.api) return;
+  try {
+    const v = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-';
+    const [app, au, fs] = await Promise.all(['app', 'auth', 'firestore-lite'].map(m => import(v + m + '.js')));
+    const a = app.initializeApp(FB);
+    CL.api = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
+    au.onAuthStateChanged(CL.api.auth, u => { CL.user = u; CL.ready = false; cloudBtns(); if (u) cloudSync(); });
+  } catch (e) { /* offline or blocked: the game works with the device save */ }
+}
+const cloudRef = () => CL.api.fs.doc(CL.api.db, 'users', CL.user.uid);
+async function cloudPush() {
+  clearTimeout(CL.timer);
+  if (!CL.ready || !CL.user) return;
+  const body = JSON.stringify(S), at = Date.now(), uid = CL.user.uid;
+  try { await CL.api.fs.setDoc(cloudRef(), { save: body, updated: at }); setLink({ uid, at, dirty: body !== JSON.stringify(S) }); }
+  catch (e) { /* stays dirty: retried on the next save or next visit */ }
+}
+function cloudDirty() { // shortcut: last write wins if two devices play at the same moment; use a transaction if that ever matters
+  const l = link(); if (l.uid) setLink({ ...l, dirty: true });
+  clearTimeout(CL.timer); if (CL.ready) CL.timer = setTimeout(cloudPush, 2000);
+}
+async function cloudSync() {
+  const user = CL.user;
+  try {
+    const snap = await CL.api.fs.getDoc(cloudRef());
+    while (G.state !== 'title' && G.state !== 'menu') await new Promise(ok => setTimeout(ok, 500)); // never swap the save mid-race
+    if (CL.user !== user) return;
+    const d = snap.exists() ? snap.data() : null, l = link(), same = l.uid === user.uid;
+    let remote = null;
+    if (d) { remote = JSON.parse(d.save); if (!remote || typeof remote !== 'object') throw new Error('bad cloud save'); }
+    let take = false;
+    if (remote && !(same && l.at === d.updated)) { // the cloud has something this device has not seen
+      take = (same && !l.dirty) || !played(S) || confirm('구글 계정에 저장된 기록이 있어요.\n\n[확인] 계정 기록 불러오기 (이 기기 기록은 사라져요)\n[취소] 이 기기 기록을 계정에 덮어쓰기');
+    }
+    CL.ready = true;
+    if (take) {
+      localStorage.setItem(KEY, d.save); S = load(); A = S.audio; setVol(); // load() checks every field
+      setLink({ uid: user.uid, at: d.updated, dirty: false });
+      if (G.state === 'menu') toMenu(); else toTitle();
+      toast('계정에 저장된 기록을 불러왔어요.');
+    } else { await cloudPush(); toast('로그인했어요. 이제 기록이 계정에 저장돼요.'); }
+    cloudBtns();
+  } catch (e) { toast('계정 저장에 연결하지 못했어요. 기록은 이 기기에 남아 있어요.'); }
+}
+async function cloudToggle() {
+  if (DRAFT) return toast('미리보기에서는 로그인할 수 없어요.');
+  if (!CL.api) { cloudInit(); return toast('로그인 준비 중이에요. 잠시 뒤 다시 눌러 주세요.'); }
+  const { au, auth } = CL.api;
+  try {
+    if (CL.user) { await cloudPush(); await au.signOut(auth); return toast('로그아웃했어요. 기록은 이 기기에 남아 있어요.'); }
+    await au.signInWithPopup(auth, new au.GoogleAuthProvider()); // popup, not redirect: redirect breaks on github.io
+  } catch (e) {
+    if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('로그인하지 못했어요. 크롬이나 삼성 인터넷에서 팝업을 허용해 주세요. (' + (e.code || '오류') + ')');
+  }
+}
+addEventListener('pagehide', () => { if (link().dirty) cloudPush(); }); // unchanged here: never overwrite another device's newer save
 const mine = (id = S.sel) => S.cars.find(c => c.id === id);
 const unlocked = i => i === 0 || !!S.stars[ALL[i - 1].id];
 
@@ -1415,13 +1483,14 @@ function toTitle() {
   const nm = NAME(), h = Math.ceil(nm.length / 2);
   show(`<div class="center"><h1 class="logo"><span>${nm.slice(0, h)}</span><span>${nm.slice(h)}</span></h1>
     <p class="tag">${D.title.tag}</p>${volUI()}
-    <button class="btn big" data-act="menu" autofocus>시작하기 ${ic('play')}</button></div>`);
+    <button class="btn big" data-act="menu" autofocus>시작하기 ${ic('play')}</button>
+    <button class="btn" data-act="login">${cloudLabel()}</button></div>`);
 }
 function toMenu() {
   const got = daily() || G.gift; G.gift = 0;
   setState('menu'); showroom();
   const o = mine(), c = carOf(o.id), done = ALL.filter(s => S.stars[s.id]).length;
-  show(`<div class="wrap"><div class="gbar"><h2>${NAME()}</h2>${back('ctl', `${ic('gear')}설정`)}${coinChip()}</div>
+  show(`<div class="wrap"><div class="gbar"><h2>${NAME()}</h2><button class="btn" data-act="login">${cloudLabel()}</button>${back('ctl', `${ic('gear')}설정`)}${coinChip()}</div>
     <div class="mlay"><div class="mycar panel"><p class="muted">지금 타는 차</p><h3>${c.nm}</h3><div class="row2"><span class="rar r${c.rar}">${RAR[c.rar]}</span>${starsUI(o.star, 5)}<b class="lvl">Lv.${o.lv}</b></div>
       <p class="sk">${SKILL[c.skill.type].join(' ')}</p><p class="muted">깬 구간 ${done} / ${ALL.length}</p>
       ${got ? `<div class="gift" role="status">${ic('coin')} 매일 보상 +${got} 코인 (연속 ${S.daily.streak}일째)</div>` : ''}${volUI()}</div>
@@ -1713,6 +1782,7 @@ scr.addEventListener('click', e => {
   switch (b.dataset.act) {
     case 'reload': location.reload(); break;
     case 'mute': A.muted = !A.muted; b.textContent = A.muted ? '🔇' : '🔊'; setVol(); break;
+    case 'login': cloudToggle(); break;
     case 'menu': toMenu(); break;
     case 'map': toMap(G.stage ? G.stage.region : G.region); break;
     case 'region': toMap(+v); break;
@@ -1808,7 +1878,7 @@ resize();
   S = load(); A = S.audio; layoutControls();
   const sel = carOf(S.sel).model; // the first car on screen: wait a moment for its model (never longer than 2.5 s; the box car stands in)
   if (MODEL_LIST.includes(sel)) await Promise.race([Promise.all([loadModel(sel), palReady]), new Promise(ok => setTimeout(ok, 2500))]);
-  toTitle(); requestAnimationFrame(frame);
+  toTitle(); requestAnimationFrame(frame); cloudInit();
   for (const m of new Set([...KIT, ...RIVAL_MODELS, ...TRAFFIC_MODELS, ...Object.values(BOSS_MODEL), ...S.cars.map(c => carOf(c.id).model)])) loadModel(m);
 })();
 
