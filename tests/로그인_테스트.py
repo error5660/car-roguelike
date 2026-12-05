@@ -16,9 +16,11 @@ export const signInWithPopup = async () => { if (!localStorage.getItem('no-popup
 export const signOut = async () => cb(null);''',
     'firestore-lite': '''const get = () => JSON.parse(localStorage.getItem('fake-cloud') || 'null');
 export const getFirestore = () => ({});
-export const doc = (db, c, id) => c + '/' + id;
+export const doc = (db, ...p) => p.join('/');
 export const getDoc = async () => ({ exists: () => !!get(), data: get });
-export const setDoc = async (r, v) => localStorage.setItem('fake-cloud', JSON.stringify(v));''',
+export const setDoc = async (r, v) => localStorage.setItem(r.startsWith('ranks') ? 'fake-rank' : 'fake-cloud', JSON.stringify(v));
+export const collection = () => 0; export const orderBy = () => 0; export const limit = () => 0; export const query = () => 0;
+export const getDocs = async () => ({ docs: [{ id: 'u2', data: () => ({ name: '<img src=x onerror=window.xss=1>', t: 31.5 }) }] });''',
 }
 
 
@@ -76,6 +78,14 @@ with sync_playwright() as p:
     login.click()  # 로그아웃
     pg.wait_for_timeout(600)
     check(pg.evaluate("window.__game.state") == 'title', '로그아웃하면 타이틀로')
+
+    login.click()  # 다시 로그인해서 순위표 확인
+    pg.wait_for_timeout(800)
+    pg.click('[data-act="menu"]')
+    pg.click('[data-act="rank"]')
+    pg.wait_for_timeout(500)
+    check('31.50초' in pg.inner_text('[data-rank]'), '순위표 표시')
+    check(pg.evaluate("!window.xss && !document.querySelector('[data-rank] img')"), '남의 별명은 글자로만 표시')
 
     # 새 기기: 기록 없는 기기에서 로그인하면 계정 기록을 가져온다
     cloud = ls('fake-cloud')

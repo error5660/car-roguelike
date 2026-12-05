@@ -572,6 +572,38 @@ async function cloudToggle() {
     if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('로그인하지 못했어요. 크롬이나 삼성 인터넷에서 팝업을 허용해 주세요. (' + (e.code || '오류') + ')');
   }
 }
+/* ranking: ranks/{stage}/times/{uid} = { name, t }, best time only. shortcut: times come from the client, so they can be faked */
+const NKEY = 'pokju-nick';
+const rankRef = id => CL.api.fs.doc(CL.api.db, 'ranks', id, 'times', CL.user.uid);
+async function rankSubmit(id, sec) {
+  if (!CL.user) return;
+  let name = localStorage.getItem(NKEY);
+  if (!name) {
+    name = String(prompt('순위표에 쓸 별명을 정해 주세요 (실명 말고, 8자까지)') || '').trim().slice(0, 8);
+    if (!name) return;
+    localStorage.setItem(NKEY, name);
+  }
+  const t = Math.round(sec * 100) / 100;
+  try {
+    const old = await CL.api.fs.getDoc(rankRef(id));
+    if (!old.exists() || t < old.data().t) { await CL.api.fs.setDoc(rankRef(id), { name, t }); toast('새 기록 ' + t.toFixed(2) + '초를 순위표에 올렸어요.'); }
+  } catch (e) { toast('순위표에 올리지 못했어요.'); }
+}
+const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); // other players' nicknames are untrusted
+async function toRank(id = ALL[0].id) {
+  setState('rank');
+  const draw = body => show(`<div class="wrap" style="overflow:auto"><div class="gbar"><h2>순위표</h2>${back('menu', '메뉴')}</div>
+    <p>${ALL.map(s => `<button class="btn sm ${s.id === id ? '' : 'ghost'}" data-act="rank" data-v="${s.id}">${s.region + 1}-${s.k + 1}</button>`).join(' ')}</p>
+    <div class="panel" data-rank="${id}">${body}</div></div>`, 'dark');
+  draw('<p>불러오는 중…</p>');
+  let body;
+  try {
+    if (!CL.user) throw new Error('login');
+    const f = CL.api.fs, q = await f.getDocs(f.query(f.collection(CL.api.db, 'ranks', id, 'times'), f.orderBy('t'), f.limit(10)));
+    body = q.docs.map((d, i) => `<p>${i + 1}등 · ${esc(d.data().name)}${d.id === CL.user.uid ? ' (나)' : ''} · ${(+d.data().t).toFixed(2)}초</p>`).join('') || '<p>아직 기록이 없어요.</p>';
+  } catch (e) { body = '<p>순위표를 불러오지 못했어요.</p>'; }
+  if (G.state === 'rank' && $(`[data-rank="${id}"]`)) draw(body);
+}
 addEventListener('pagehide', () => { if (link().dirty) cloudPush(); }); // unchanged here: never overwrite another device's newer save
 const mine = (id = S.sel) => S.cars.find(c => c.id === id);
 const unlocked = i => i === 0 || !!S.stars[ALL[i - 1].id];
@@ -1042,7 +1074,7 @@ function prepareStage(i) {
   const L = cfg ? cfg.len : CFG.len[type];
   buildWorld(region, seed, L, cfg);
   const X = stats(), car = carOf(S.sel);
-  const st = { type, region, k, L, i, rng: rnd(seed + 1), racers: [], obs: [], picks: [], count: 3, lastN: 0, got: 0, stats: X, time: 0, time0: 0, hp: X.maxHp, skill: car.skill, sk: { cd: 0, t: 0, shield: 0 }, top: 0,
+  const st = { type, region, k, L, i, rng: rnd(seed + 1), racers: [], obs: [], picks: [], count: 3, lastN: 0, got: 0, stats: X, time: 0, time0: 0, el: 0, hp: X.maxHp, skill: car.skill, sk: { cd: 0, t: 0, shield: 0 }, top: 0,
     press: null, pts: 0, tech: { drift: 0, start: 0, slip: 0, near: 0, jump: 0 }, ramps: [], terr: REGIONS[region].terrain, live: 0, d: diffLv(region, k), ph: seed % 7 };
   st.dh = clamp(st.d - DIFF.ease * Math.max(0, X.grip - 1), 0, DIFF.max); // handling part of the curve: better handling (level, ★, car) takes some off
   G.stage = st;
@@ -1164,6 +1196,7 @@ function update(dt) {
   const live = st.count <= 0;
   if (live) st.live += dt;
   if (live) { sk.cd = Math.max(0, sk.cd - dt); sk.t = Math.max(0, sk.t - dt); if (sk.t <= 0) sk.shield = 0; }
+  if (live) st.el += dt;
   if (live && st.type === 'obs') { st.time -= dt; if (st.time <= 0) { st.time = 0; return finish(false, 0, '시간이 다 됐어요.'); } }
   const DR = TECH.drift;
   if (live) {
@@ -1495,7 +1528,7 @@ function toMenu() {
   const got = daily() || G.gift; G.gift = 0;
   setState('menu'); showroom();
   const o = mine(), c = carOf(o.id), done = ALL.filter(s => S.stars[s.id]).length;
-  show(`<div class="wrap"><div class="gbar"><h2>${NAME()}</h2><button class="btn" data-act="login">${cloudLabel()}</button>${back('ctl', `${ic('gear')}설정`)}${coinChip()}</div>
+  show(`<div class="wrap"><div class="gbar"><h2>${NAME()}</h2><button class="btn" data-act="login">${cloudLabel()}</button>${back('rank', '순위')}${back('ctl', `${ic('gear')}설정`)}${coinChip()}</div>
     <div class="mlay"><div class="mycar panel"><p class="muted">지금 타는 차</p><h3>${c.nm}</h3><div class="row2"><span class="rar r${c.rar}">${RAR[c.rar]}</span>${starsUI(o.star, 5)}<b class="lvl">Lv.${o.lv}</b></div>
       <p class="sk">${SKILL[c.skill.type].join(' ')}</p><p class="muted">깬 구간 ${done} / ${ALL.length}</p>
       ${got ? `<div class="gift" role="status">${ic('coin')} 매일 보상 +${got} 코인 (연속 ${S.daily.streak}일째)</div>` : ''}${volUI()}</div>
@@ -1732,7 +1765,7 @@ function finish(ok, place, reason = '', cine = false) {
   // result card rows: icon, label, coin amount (only rows that paid out); numbers count up from 0 (data-n = final value)
   const line = (icn, k, v, cls = '') => v ? `<div class="rrow ${cls}" data-k="${k}">${ic(icn)}<span>${k}</span>${ic('coin', 'cn')}<b data-n="${v}">${v}</b></div>` : '';
   const total = road + first + replay + starB + gradeB;
-  const result = () => { setState('result'); show(`<div class="center"><div class="panel box res ${ok ? '' : 'fail'}"><div class="lead">
+  const result = () => { if (ok) rankSubmit(id, st.el); setState('result'); show(`<div class="center"><div class="panel box res ${ok ? '' : 'fail'}"><div class="lead">
     <div class="rhead">${ok ? ic('crown', 'crw') : ''}<p class="big-word">${ok ? (st.type === 'boss' ? '보스 격파!' : '통과!') : '실패'}</p>${ok ? ic('spark', 'spk a') + ic('spark', 'spk b') + ic('spark', 'spk c') : ''}</div>
     ${starsUI(stars, 3, 'rstars')}
     ${grade ? `<div class="gline"><span class="grade g${grade}" aria-label="등급 ${grade}">${grade}</span><span>기술 점수 + ${st.pts}</span></div>` : ''}</div>
@@ -1788,6 +1821,7 @@ scr.addEventListener('click', e => {
     case 'reload': location.reload(); break;
     case 'mute': A.muted = !A.muted; b.textContent = A.muted ? '🔇' : '🔊'; setVol(); break;
     case 'login': cloudToggle(); break;
+    case 'rank': toRank(v); break;
     case 'menu': if (!locked()) toMenu(); else if (!CL.user) cloudToggle(); else toast('계정 기록을 확인하는 중이에요. 잠시 뒤 다시 눌러 주세요.'); break;
     case 'map': toMap(G.stage ? G.stage.region : G.region); break;
     case 'region': toMap(+v); break;
