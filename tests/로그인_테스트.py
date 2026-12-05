@@ -12,7 +12,7 @@ FAKE = {
 export const getAuth = () => A;
 export class GoogleAuthProvider {}
 export const onAuthStateChanged = (a, f) => { cb = f; f(null); };
-export const signInWithPopup = async () => cb({ uid: 'u1' });
+export const signInWithPopup = async () => { if (!localStorage.getItem('no-popup')) cb({ uid: 'u1' }); };
 export const signOut = async () => cb(null);''',
     'firestore-lite': '''const get = () => JSON.parse(localStorage.getItem('fake-cloud') || 'null');
 export const getFirestore = () => ({});
@@ -51,7 +51,7 @@ with sync_playwright() as p:
     ls = lambda k: json.loads(pg.evaluate(f"localStorage.getItem('{k}')") or 'null')
 
     def open_():
-        pg.goto(URL)
+        pg.goto(URL + '?gate')
         pg.wait_for_function("window.__game && window.__game.state === 'title'")
         pg.wait_for_timeout(800)
 
@@ -59,6 +59,11 @@ with sync_playwright() as p:
     check(login.inner_text() == '구글 로그인', '타이틀에 로그인 버튼')
     pg.screenshot(path=os.path.join(SHOT, '타이틀.png'))
     check(ls('fake-cloud') is None, '로그인 전에는 업로드 없음')
+    pg.evaluate("localStorage.setItem('no-popup', '1')")
+    pg.click('[data-act="menu"]')
+    pg.wait_for_timeout(500)
+    check(pg.evaluate("window.__game.state") == 'title', '로그인 전에는 시작 불가')
+    pg.evaluate("localStorage.removeItem('no-popup')")
     login.click()
     pg.wait_for_timeout(800)
     check(ls('fake-cloud') is not None and ls('pokju-cloud-v1')['uid'] == 'u1', '첫 로그인: 이 기기 기록 업로드')
@@ -67,6 +72,10 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2800)  # 매일 보상 저장 -> 2초 뒤 업로드
     check(json.loads(ls('fake-cloud')['save'])['coins'] == ls('pokju-garage-v2')['coins'], '저장하면 계정에도 반영')
     pg.screenshot(path=os.path.join(SHOT, '메뉴.png'))
+
+    login.click()  # 로그아웃
+    pg.wait_for_timeout(600)
+    check(pg.evaluate("window.__game.state") == 'title', '로그아웃하면 타이틀로')
 
     # 새 기기: 기록 없는 기기에서 로그인하면 계정 기록을 가져온다
     cloud = ls('fake-cloud')

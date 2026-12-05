@@ -507,6 +507,9 @@ const FB = { // web config: public by design, access is limited by the Firestore
   storageBucket: 'ddalki-ca478.firebasestorage.app', messagingSenderId: '827266199762', appId: '1:827266199762:web:fb7f64664730c515b83d0b' };
 const LKEY = 'pokju-cloud-v1'; // { uid, at: cloud time we last synced, dirty: changed here since then }
 const CL = { api: null, user: null, ready: false, timer: 0 }; // ready: first sync done; nothing is uploaded before that
+// playing needs a login; local test servers and editor previews are exempt (?gate forces it for the login test)
+const GATE = !DRAFT && (!['localhost', '127.0.0.1'].includes(location.hostname) || new URLSearchParams(location.search).has('gate'));
+const locked = () => GATE && !(CL.user && CL.checked); // checked: the account save was looked up (success or failure)
 const link = () => { try { return JSON.parse(localStorage.getItem(LKEY)) || {}; } catch (e) { return {}; } };
 const setLink = l => { try { localStorage.setItem(LKEY, JSON.stringify(l)); } catch (e) { /* blocked storage */ } };
 const cloudLabel = () => CL.user ? (CL.ready ? '☁️ 로그아웃' : '☁️ 연결 중…') : '구글 로그인';
@@ -519,7 +522,7 @@ async function cloudInit() {
     const [app, au, fs] = await Promise.all(['app', 'auth', 'firestore-lite'].map(m => import(v + m + '.js')));
     const a = app.initializeApp(FB);
     CL.api = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
-    au.onAuthStateChanged(CL.api.auth, u => { CL.user = u; CL.ready = false; cloudBtns(); if (u) cloudSync(); });
+    au.onAuthStateChanged(CL.api.auth, u => { CL.user = u; CL.ready = CL.checked = false; cloudBtns(); if (!u && locked() && G.state === 'menu') toTitle(); if (u) cloudSync(); });
   } catch (e) { /* offline or blocked: the game works with the device save */ }
 }
 const cloudRef = () => CL.api.fs.doc(CL.api.db, 'users', CL.user.uid);
@@ -555,7 +558,8 @@ async function cloudSync() {
       toast('계정에 저장된 기록을 불러왔어요.');
     } else { await cloudPush(); toast('로그인했어요. 이제 기록이 계정에 저장돼요.'); }
     cloudBtns();
-  } catch (e) { toast('계정 저장에 연결하지 못했어요. 기록은 이 기기에 남아 있어요.'); }
+    CL.checked = true;
+  } catch (e) { CL.checked = true; toast('계정 저장에 연결하지 못했어요. 기록은 이 기기에 남아 있어요.'); }
 }
 async function cloudToggle() {
   if (DRAFT) return toast('미리보기에서는 로그인할 수 없어요.');
@@ -1484,9 +1488,10 @@ function toTitle() {
   show(`<div class="center"><h1 class="logo"><span>${nm.slice(0, h)}</span><span>${nm.slice(h)}</span></h1>
     <p class="tag">${D.title.tag}</p>${volUI()}
     <button class="btn big" data-act="menu" autofocus>시작하기 ${ic('play')}</button>
-    <button class="btn" data-act="login">${cloudLabel()}</button></div>`);
+    <button class="btn" data-act="login">${cloudLabel()}</button>${GATE ? '<p class="tag">구글 로그인을 해야 시작할 수 있어요</p>' : ''}</div>`);
 }
 function toMenu() {
+  if (locked()) return toTitle();
   const got = daily() || G.gift; G.gift = 0;
   setState('menu'); showroom();
   const o = mine(), c = carOf(o.id), done = ALL.filter(s => S.stars[s.id]).length;
@@ -1783,7 +1788,7 @@ scr.addEventListener('click', e => {
     case 'reload': location.reload(); break;
     case 'mute': A.muted = !A.muted; b.textContent = A.muted ? '🔇' : '🔊'; setVol(); break;
     case 'login': cloudToggle(); break;
-    case 'menu': toMenu(); break;
+    case 'menu': if (!locked()) toMenu(); else if (!CL.user) cloudToggle(); else toast('계정 기록을 확인하는 중이에요. 잠시 뒤 다시 눌러 주세요.'); break;
     case 'map': toMap(G.stage ? G.stage.region : G.region); break;
     case 'region': toMap(+v); break;
     case 'intro': toIntro(+v); break;

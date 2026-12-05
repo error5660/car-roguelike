@@ -209,9 +209,9 @@ def flow(pw):
 
     # dex
     g("menu()"); page.click("[data-act=dex]")
-    own = len(sv()["cars"])
-    check(page.locator("#dex .tile").count() == 12 and page.locator("#dex .tile.no").count() == 12 - own, f"도감: 12대 중 보유 {own}대, 나머지 실루엣")
-    check(f"({own}/12)" in page.inner_text(".chip"), "수집률 표시")
+    own = len(sv()["cars"]); total = page.evaluate("__game.models().cars.length")  # the editor can add cars
+    check(page.locator("#dex .tile").count() == total and page.locator("#dex .tile.no").count() == total - own, f"도감: {total}대 중 보유 {own}대, 나머지 실루엣")
+    check(f"({own}/{total})" in page.inner_text(".chip"), "수집률 표시")
 
     # daily: yesterday -> streak 2, again same day -> nothing, gap -> streak 1
     import datetime
